@@ -630,6 +630,37 @@
     const pubCol = (name) => collection(db, "artifacts", APP_ID, "public", "data", name);
     const pubDoc = (name, id) => doc(db, "artifacts", APP_ID, "public", "data", name, id);
 
+    function normalizeSeat(seat) {
+      return String(seat || "").trim().replace(/^0+/, "") || "0";
+    }
+
+    function makeRosterId(classId, seat) {
+      return `${String(classId).trim()}_${normalizeSeat(seat)}`;
+    }
+
+    function deduplicateRoster(list) {
+      const map = new Map();
+      for (const item of list) {
+        if (!item) continue;
+        const key = `${String(item.classId)}_${normalizeSeat(item.seat)}`;
+        const existing = map.get(key);
+        if (!existing || (!String(item.id).startsWith("stu_") && String(existing.id).startsWith("stu_"))) {
+          map.set(key, item);
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    function deduplicateSubmissions(list) {
+      const map = new Map();
+      for (const item of list) {
+        if (!item) continue;
+        const key = `${String(item.classId)}_${normalizeSeat(item.seat)}`;
+        map.set(key, item);
+      }
+      return Array.from(map.values());
+    }
+
     let firebaseReady = false;
     let authReadyPromise = signInAnonymously(auth)
       .then(() => { firebaseReady = true; })
@@ -650,13 +681,13 @@
 
       onSnapshot(pubCol("class_settings"), (snap) => {
         snap.forEach(d => { state.classSettings[d.id] = !!d.data().active; });
+        saveLocalBackup();
         refreshUI();
       });
 
       onSnapshot(pubCol("roster"), (snap) => {
         const cloudDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const unsyncedLocal = state.roster.filter(r => String(r.id).startsWith("stu_"));
-        state.roster = [...cloudDocs, ...unsyncedLocal];
+        state.roster = deduplicateRoster(cloudDocs);
         saveLocalBackup();
         refreshUI();
       }, (err) => {
@@ -665,9 +696,7 @@
 
       onSnapshot(pubCol("submissions"), (snap) => {
         const cloudSubs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const cloudIds = new Set(cloudSubs.map(s => s.id));
-        const localOnly = state.submissions.filter(s => !cloudIds.has(s.id));
-        state.submissions = [...cloudSubs, ...localOnly];
+        state.submissions = deduplicateSubmissions(cloudSubs);
         saveLocalBackup();
         refreshUI();
       }, (err) => {
@@ -899,9 +928,10 @@
         qrEmpty.classList.remove("hidden");
       }
 
-      const classRoster = state.roster.filter(r => r.classId === tCls).sort((a, b) => String(a.seat).localeCompare(String(b.seat), undefined, { numeric: true }));
-      const classSubs = state.submissions.filter(s => s.classId === tCls);
-      const pendingRoster = classRoster.filter(r => !classSubs.some(s => s.rosterId === r.id));
+      const classRoster = state.roster.filter(r => String(r.classId) === String(tCls)).sort((a, b) => String(a.seat).localeCompare(String(b.seat), undefined, { numeric: true }));
+      const classSubs = state.submissions.filter(s => String(s.classId) === String(tCls));
+      const isSubForRoster = (s, r) => s.rosterId === r.id || normalizeSeat(s.seat) === normalizeSeat(r.seat);
+      const pendingRoster = classRoster.filter(r => !classSubs.some(s => isSubForRoster(s, r)));
 
       document.getElementById("statTotalStudents").textContent = classRoster.length;
       document.getElementById("statGeneratedCount").textContent = classSubs.length;
@@ -947,7 +977,7 @@
       // Render Roster Table
       const tbody = document.getElementById("rosterTableBody");
       tbody.innerHTML = classRoster.map(r => {
-        const sub = classSubs.find(s => s.rosterId === r.id);
+        const sub = classSubs.find(s => isSubForRoster(s, r));
         return `
           <tr class="hover:bg-[#0e1526]/70">
             <td class="p-3 font-extrabold text-amber-400">${r.seat}</td>
@@ -984,7 +1014,7 @@
 
       try { await withTimeout(authReadyPromise, 2000); } catch (e) {}
 
-      const normSeat = seat.replace(/^0+/, "") || "0";
+      const normSeat = normalizeSeat(seat);
       const classRoster = state.roster.filter(r => String(r.classId) === String(state.studentClass));
 
       if (classRoster.length === 0) {
@@ -996,7 +1026,7 @@
       const matched = classRoster.find(r => {
         const rawRosterSeat = String(r.seat || "").trim();
         if (!rawRosterSeat) return false;
-        const rosterSeatNorm = rawRosterSeat.replace(/^0+/, "") || "0";
+        const rosterSeatNorm = normalizeSeat(rawRosterSeat);
         if (rosterSeatNorm !== normSeat) return false;
 
         const rEng = String(r.englishName || "").trim().toLowerCase();
@@ -1026,7 +1056,7 @@
       }
 
       errBox.classList.add("hidden");
-      const existingSub = state.submissions.find(s => s.classId === state.studentClass && s.rosterId === matched.id);
+      const existingSub = state.submissions.find(s => String(s.classId) === String(state.studentClass) && (s.rosterId === matched.id || normalizeSeat(s.seat) === normSeat));
       if (existingSub) {
         state.activeStudent = matched;
         state.activeSubmission = existingSub;
@@ -1730,8 +1760,10 @@
       }
       errBox.classList.add("hidden");
 
-      const subId = `${state.studentClass}_${state.activeStudent.id}`;
-      const existingSub = state.submissions.find(s => s.id === subId);
+      const normSeat = normalizeSeat(state.activeStudent.seat);
+      const rosterDocId = makeRosterId(state.studentClass, normSeat);
+      const subId = `${state.studentClass}_${normSeat}`;
+      const existingSub = state.submissions.find(s => s.id === subId || (String(s.classId) === String(state.studentClass) && normalizeSeat(s.seat) === normSeat));
       if (existingSub) {
         state.activeSubmission = existingSub;
         document.getElementById("duplicateNoticeBanner").classList.remove("hidden");
@@ -1739,37 +1771,35 @@
         return;
       }
 
-      // 1. Render portrait synchronously and capture PNG data URL immediately (0ms delay)
+      // 1. Render portrait synchronously and capture PNG data URL immediately for local view
       updatePortraitCanvas();
       const portraitCanvas = document.getElementById("portraitCanvas");
       const portraitDataUrl = portraitCanvas ? portraitCanvas.toDataURL("image/png") : "";
 
-      const payload = {
+      const cloudPayload = {
         classId: String(state.studentClass),
-        rosterId: String(state.activeStudent.id),
+        rosterId: String(rosterDocId),
         seat: String(state.activeStudent.seat),
         englishName: String(state.activeStudent.enteredEng || state.activeStudent.englishName || ""),
         chineseName: String(state.activeStudent.enteredChi || state.activeStudent.chineseName || ""),
         gender: String(state.activeStudent.gender || "Boy"),
         answers,
-        portraitDataUrl,
         createdAt: new Date().toISOString()
       };
 
       // 2. Immediately update local state, show the ID Card, and render picture + all details synchronously
-      const record = { id: subId, ...payload };
-      state.submissions = state.submissions.filter(s => s.id !== subId);
-      state.submissions.push(record);
+      const record = { id: subId, ...cloudPayload, portraitDataUrl };
+      state.submissions = deduplicateSubmissions([...state.submissions, record]);
       state.activeSubmission = record;
       saveLocalBackup();
       broadcastSync("submissions_updated");
       refreshUI();
       window.scrollTo({ top: 0, behavior: "smooth" });
 
-      // 3. Immediately write to Firebase Firestore so Teacher Dashboard updates live across all devices
+      // 3. Immediately write compact payload to Firebase Firestore so Teacher Dashboard updates live across all devices
       try {
-        await authReadyPromise;
-        await setDoc(pubDoc("submissions", subId), payload);
+        await withTimeout(authReadyPromise, 3000);
+        await withTimeout(setDoc(pubDoc("submissions", subId), cloudPayload), 5000);
       } catch (err) {
         console.error("Firebase submission write error:", err);
         document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Cloud Write Error: ${err.code || err.message}`;
@@ -2057,8 +2087,8 @@
         const r = JSON.parse(localStorage.getItem("sh_roster") || "null");
         const s = JSON.parse(localStorage.getItem("sh_submissions") || "null");
         if (cs) state.classSettings = { ...state.classSettings, ...cs };
-        if (Array.isArray(r) && (force || state.roster.length === 0)) state.roster = r;
-        if (Array.isArray(s) && (force || state.submissions.length === 0)) state.submissions = s;
+        if (Array.isArray(r) && (force || state.roster.length === 0)) state.roster = deduplicateRoster(r);
+        if (Array.isArray(s) && (force || state.submissions.length === 0)) state.submissions = deduplicateSubmissions(s);
       } catch (e) {}
     }
 
@@ -2126,33 +2156,32 @@
         return;
       }
 
-      const data = { classId: state.teacherClass, seat, englishName, chineseName };
-      const tempId = docId || ("stu_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+      const targetId = makeRosterId(state.teacherClass, seat);
+      const data = { classId: String(state.teacherClass), seat, englishName, chineseName };
 
-      // 1. Update UI and close modal IMMEDIATELY so the button never freezes
-      if (docId) {
-        const idx = state.roster.findIndex(r => r.id === docId);
-        if (idx > -1) state.roster[idx] = { id: docId, ...data };
-      } else {
-        state.roster.push({ id: tempId, ...data });
+      // If editing changed the seat number, remove the old document first
+      if (docId && docId !== targetId) {
+        state.roster = state.roster.filter(r => r.id !== docId);
+        try {
+          await withTimeout(authReadyPromise, 3000);
+          await withTimeout(deleteDoc(pubDoc("roster", docId)), 4000);
+        } catch (e) {}
       }
+
+      // 1. Update UI and close modal IMMEDIATELY using deterministic ID (no duplicate temp IDs)
+      state.roster = deduplicateRoster([
+        ...state.roster.filter(r => r.id !== targetId && !(String(r.classId) === String(state.teacherClass) && normalizeSeat(r.seat) === normalizeSeat(seat))),
+        { id: targetId, ...data }
+      ]);
       saveLocalBackup();
       broadcastSync("roster_updated");
       refreshUI();
       closeStudentModal();
 
-      // 2. Sync to Firebase Firestore in background
+      // 2. Sync to Firebase Firestore with deterministic ID
       try {
         await withTimeout(authReadyPromise, 3000);
-        if (docId && !docId.startsWith("stu_")) {
-          await withTimeout(updateDoc(pubDoc("roster", docId), data), 4000);
-        } else {
-          const ref = await withTimeout(addDoc(pubCol("roster"), data), 4000);
-          const idx = state.roster.findIndex(r => r.id === tempId);
-          if (idx > -1) state.roster[idx].id = ref.id;
-          saveLocalBackup();
-          refreshUI();
-        }
+        await withTimeout(setDoc(pubDoc("roster", targetId), data), 4000);
       } catch (err) {
         console.warn("Saved locally (Firestore sync pending):", err.message);
         document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Saved Locally (Check Firebase Rules)`;
@@ -2180,29 +2209,26 @@
         const englishName = parts[1] || "";
         const chineseName = parts[2] || "";
         if (seat && (englishName || chineseName)) {
-          const tempId = "stu_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-          const item = { id: tempId, classId: state.teacherClass, seat, englishName, chineseName };
-          state.roster.push(item);
+          const targetId = makeRosterId(state.teacherClass, seat);
+          const item = { id: targetId, classId: String(state.teacherClass), seat, englishName, chineseName };
           newItems.push(item);
         }
       }
 
+      state.roster = deduplicateRoster([...state.roster, ...newItems]);
       saveLocalBackup();
+      broadcastSync("roster_updated");
       refreshUI();
       document.getElementById("bulkTextArea").value = "";
       closeBulkModal();
 
-      // Background sync to Firestore
+      // Background sync to Firestore using deterministic IDs
       try {
         await withTimeout(authReadyPromise, 3000);
         for (const item of newItems) {
           const { id, ...data } = item;
-          const ref = await withTimeout(addDoc(pubCol("roster"), data), 4000);
-          const idx = state.roster.findIndex(r => r.id === id);
-          if (idx > -1) state.roster[idx].id = ref.id;
+          await withTimeout(setDoc(pubDoc("roster", id), data), 4000);
         }
-        saveLocalBackup();
-        refreshUI();
       } catch (err) {
         console.warn("Bulk saved locally (Firestore sync pending):", err.message);
         document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Saved Locally (Check Firebase Rules)`;
@@ -2211,13 +2237,24 @@
 
     window.deleteRosterStudent = async (id) => {
       if (!confirm("Delete this student from the class roster?")) return;
-      state.roster = state.roster.filter(r => r.id !== id);
+      const target = state.roster.find(r => r.id === id);
+      const targetClass = target ? String(target.classId) : String(state.teacherClass);
+      const targetNormSeat = target ? normalizeSeat(target.seat) : null;
+      const linkedSubId = targetNormSeat ? `${targetClass}_${targetNormSeat}` : null;
+
+      state.roster = state.roster.filter(r => r.id !== id && !(targetNormSeat && String(r.classId) === targetClass && normalizeSeat(r.seat) === targetNormSeat));
+      if (linkedSubId) {
+        state.submissions = state.submissions.filter(s => s.id !== linkedSubId && !(String(s.classId) === targetClass && normalizeSeat(s.seat) === targetNormSeat));
+      }
       saveLocalBackup();
+      broadcastSync("roster_updated");
       refreshUI();
       try {
-        if (!id.startsWith("stu_")) {
-          await withTimeout(authReadyPromise, 3000);
-          await withTimeout(deleteDoc(pubDoc("roster", id)), 4000);
+        await withTimeout(authReadyPromise, 3000);
+        await withTimeout(deleteDoc(pubDoc("roster", id)), 4000);
+        if (linkedSubId && linkedSubId !== id) {
+          await withTimeout(deleteDoc(pubDoc("roster", linkedSubId)), 4000).catch(() => {});
+          await withTimeout(deleteDoc(pubDoc("submissions", linkedSubId)), 4000).catch(() => {});
         }
       } catch (err) {
         console.warn("Delete cloud sync warning:", err.message);
@@ -2226,13 +2263,21 @@
 
     window.deleteSubmissionRecord = async (subId) => {
       if (!confirm("Delete this student's submitted card so they can apply again?")) return;
-      state.submissions = state.submissions.filter(s => s.id !== subId);
+      const targetSub = state.submissions.find(s => s.id === subId);
+      const targetClass = targetSub ? String(targetSub.classId) : String(state.teacherClass);
+      const targetNormSeat = targetSub ? normalizeSeat(targetSub.seat) : null;
+      const canonicalSubId = targetNormSeat ? `${targetClass}_${targetNormSeat}` : subId;
+
+      state.submissions = state.submissions.filter(s => s.id !== subId && s.id !== canonicalSubId && !(targetNormSeat && String(s.classId) === targetClass && normalizeSeat(s.seat) === targetNormSeat));
       saveLocalBackup();
       broadcastSync("submissions_updated");
       refreshUI();
       try {
         await withTimeout(authReadyPromise, 3000);
         await withTimeout(deleteDoc(pubDoc("submissions", subId)), 4000);
+        if (canonicalSubId !== subId) {
+          await withTimeout(deleteDoc(pubDoc("submissions", canonicalSubId)), 4000).catch(() => {});
+        }
       } catch (err) {
         console.warn("Delete submission cloud sync warning:", err.message);
       }
