@@ -189,47 +189,33 @@
 
         <div id="questionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
 
-        <!-- Superhero Photo / Avatar Studio -->
+        <!-- Cute Custom Superhero Avatar Studio -->
         <div class="dark-panel rounded-3xl p-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
-              <span class="bg-pink-500/20 border border-pink-500/50 text-pink-300 text-xs font-bold px-3 py-0.5 rounded-full">HERO PORTRAIT STUDIO</span>
-              <h3 class="font-comic text-2xl text-white mt-1.5">HERO PHOTO WITH SUPERHERO FILTER / 英雄大頭貼濾鏡</h3>
-              <p class="text-xs text-slate-400">Take a photo or upload a selfie to apply a custom superhero mask & aura filter based on your answers—or use the Auto Hero Generator!</p>
+              <span class="bg-pink-500/20 border border-pink-500/50 text-pink-300 text-xs font-bold px-3 py-0.5 rounded-full">CUSTOM HERO AVATAR GENERATOR</span>
+              <h3 class="font-comic text-2xl text-white mt-1.5">YOUR CUTE SUPERHERO PORTRAIT / 專屬超級英雄造型</h3>
+              <p class="text-xs text-slate-400">Your superhero character automatically transforms as you pick your Name, Power, Outfit, Costume Color, Emblem, Home & Partner!</p>
             </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="setPortraitMode('avatar')" id="btnModeAvatar" class="bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-extrabold">🎨 Auto Hero Avatar</button>
-              <button type="button" onclick="setPortraitMode('camera')" id="btnModeCamera" class="bg-[#1c263f] text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-extrabold">📷 Take / Upload Photo</button>
-            </div>
+            <span class="bg-amber-400/15 border border-amber-400/50 text-amber-300 px-3.5 py-1.5 rounded-xl text-xs font-extrabold">✨ Auto-Generated Hero</span>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <div class="space-y-3">
-              <div id="cameraControls" class="hidden space-y-3">
-                <div class="relative bg-[#0b1120] rounded-2xl overflow-hidden aspect-square max-w-xs mx-auto border border-slate-700">
-                  <video id="webcamVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
-                  <div id="cameraPlaceholder" class="w-full h-full flex flex-col items-center justify-center text-slate-400 p-4 text-center text-xs">
-                    <span class="text-4xl mb-2">📸</span>
-                    Start camera or upload an image to apply your custom superhero filter!
-                  </div>
-                </div>
-                <div class="flex flex-wrap justify-center gap-2">
-                  <button type="button" onclick="startWebcam()" class="bg-sky-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-extrabold">▶ Open Camera</button>
-                  <button type="button" onclick="captureWebcam()" class="bg-emerald-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-extrabold">📸 Snap Photo</button>
-                  <label class="bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer">
-                    📁 Upload Photo
-                    <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
-                  </label>
-                </div>
-              </div>
-              <div id="avatarModeNote" class="bg-[#0e1526] border border-slate-700 rounded-2xl p-4 text-xs text-slate-300 leading-relaxed">
-                <strong class="text-amber-400">Auto Hero Generator Active:</strong> Your custom superhero illustration automatically updates with your chosen <strong>Costume Color</strong>, <strong>Outfit Gear</strong>, <strong>Emblem</strong>, and <strong>Gender</strong>!
+              <div class="bg-[#0e1526] border border-slate-700 rounded-2xl p-4 text-xs text-slate-300 leading-relaxed space-y-2">
+                <p><strong class="text-amber-400">✨ Every Choice Changes Your Hero:</strong></p>
+                <ul class="space-y-1 text-slate-300 list-disc pl-4">
+                  <li><strong>Costume Color (Q5) & Outfit (Q4):</strong> Changes your hero suit, flowing cape, mask, power gloves, or hero boots!</li>
+                  <li><strong>Costume Emblem (Q6):</strong> Places your glowing <strong>Star, Lightning Bolt, Heart, or Moon</strong> badge right onto the chest of your costume!</li>
+                  <li><strong>Superpower (Q2) & Home (Q7):</strong> Adds comic power sparkles, speed lines, sky clouds, castle towers, or secret base tech behind you!</li>
+                  <li><strong>Sidekick Partner (Q8):</strong> Adds a cute mini companion sticker badge (dog, cat, robot, or best friend)!</li>
+                </ul>
               </div>
             </div>
 
             <div class="flex flex-col items-center">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Live Portrait Preview / 頭像即時預覽</span>
-              <canvas id="portraitCanvas" width="320" height="320" class="w-56 h-56 rounded-2xl border-2 border-amber-400 shadow-xl bg-[#0b1120]"></canvas>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Live Hero Portrait Preview / 英雄造型即時預覽</span>
+              <canvas id="portraitCanvas" width="320" height="320" class="w-60 h-60 rounded-2xl border-2 border-amber-400 shadow-xl bg-[#0b1120]"></canvas>
             </div>
           </div>
         </div>
@@ -622,8 +608,6 @@
       activeStudent: null,
       activeSubmission: null,
       portraitMode: "avatar",
-      capturedPhotoImg: null,
-      webcamStream: null,
       previewSubmission: null
     };
 
@@ -659,7 +643,9 @@
       });
 
       onSnapshot(pubCol("roster"), (snap) => {
-        state.roster = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const cloudDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const unsyncedLocal = state.roster.filter(r => String(r.id).startsWith("stu_"));
+        state.roster = [...cloudDocs, ...unsyncedLocal];
         saveLocalBackup();
         refreshUI();
       }, (err) => {
@@ -978,7 +964,7 @@
         return;
       }
 
-      await authReadyPromise;
+      try { await withTimeout(authReadyPromise, 2000); } catch (e) {}
 
       const normSeat = seat.replace(/^0+/, "") || "0";
       const classRoster = state.roster.filter(r => String(r.classId) === String(state.studentClass));
@@ -1065,116 +1051,384 @@
       return ans;
     }
 
-    window.setPortraitMode = (mode) => {
-      state.portraitMode = mode;
-      document.getElementById("cameraControls").classList.toggle("hidden", mode !== "camera");
-      document.getElementById("avatarModeNote").classList.toggle("hidden", mode !== "avatar");
-      updatePortraitCanvas();
-    };
+    function drawEmblemShape(ctx, symbol, cx, cy, r, fillColor, strokeColor) {
+      ctx.save();
+      ctx.fillStyle = fillColor;
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = "round";
 
-    window.startWebcam = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-        state.webcamStream = stream;
-        const vid = document.getElementById("webcamVideo");
-        vid.srcObject = stream;
-        vid.classList.remove("hidden");
-        document.getElementById("cameraPlaceholder").classList.add("hidden");
-      } catch (e) {
-        alert("Camera unavailable. You can upload a photo or use Auto Hero Avatar!");
+      if (symbol === "a lightning bolt") {
+        ctx.beginPath();
+        ctx.moveTo(cx + r * 0.18, cy - r * 0.95);
+        ctx.lineTo(cx - r * 0.55, cy + r * 0.08);
+        ctx.lineTo(cx - r * 0.05, cy + r * 0.08);
+        ctx.lineTo(cx - r * 0.22, cy + r * 0.95);
+        ctx.lineTo(cx + r * 0.58, cy - r * 0.08);
+        ctx.lineTo(cx + r * 0.08, cy - r * 0.08);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (symbol === "a heart") {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + r * 0.85);
+        ctx.bezierCurveTo(cx - r * 1.15, cy + r * 0.1, cx - r * 0.75, cy - r * 0.9, cx, cy - r * 0.32);
+        ctx.bezierCurveTo(cx + r * 0.75, cy - r * 0.9, cx + r * 1.15, cy + r * 0.1, cx, cy + r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (symbol === "a moon") {
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.1, cy, r * 0.82, 0.28 * Math.PI, 1.72 * Math.PI, false);
+        ctx.quadraticCurveTo(cx + r * 0.25, cy, cx - r * 0.1 + Math.cos(0.28 * Math.PI) * r * 0.82, cy + Math.sin(0.28 * Math.PI) * r * 0.82);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Default: cute 5-point star
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? r * 0.92 : r * 0.42;
+          const ang = (i * Math.PI) / 5 - Math.PI / 2;
+          const x = cx + Math.cos(ang) * rad;
+          const y = cy + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       }
-    };
+      ctx.restore();
+    }
 
-    window.captureWebcam = () => {
-      const vid = document.getElementById("webcamVideo");
-      if (!vid.srcObject) return;
-      const c = document.createElement("canvas");
-      c.width = 320; c.height = 320;
-      const ctx = c.getContext("2d");
-      ctx.drawImage(vid, 0, 0, 320, 320);
-      const img = new Image();
-      img.onload = () => { state.capturedPhotoImg = img; updatePortraitCanvas(); };
-      img.src = c.toDataURL("image/png");
-    };
-
-    window.handlePhotoUpload = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => { state.capturedPhotoImg = img; updatePortraitCanvas(); };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    };
-
-    function drawHeroPortrait(canvas, answers, gender, photoImg) {
+    function drawHeroPortrait(canvas, answers, gender) {
       const ctx = canvas.getContext("2d");
       const w = canvas.width, h = canvas.height;
       const theme = COLOR_MAP[answers.q5] || COLOR_MAP.blue;
 
       ctx.clearRect(0, 0, w, h);
-      const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.7);
-      grad.addColorStop(0, theme.accent);
-      grad.addColorStop(1, theme.primary);
-      ctx.fillStyle = grad;
+
+      // 1. Vibrant comic sunburst & gradient sky background
+      const bgGrad = ctx.createRadialGradient(w / 2, h * 0.42, 18, w / 2, h / 2, w * 0.72);
+      bgGrad.addColorStop(0, theme.accent);
+      bgGrad.addColorStop(0.55, theme.primary);
+      bgGrad.addColorStop(1, theme.secondary);
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      if (photoImg) {
-        ctx.drawImage(photoImg, 0, 0, w, h);
-        ctx.fillStyle = theme.primary + "33";
-        ctx.fillRect(0, 0, w, h);
-        if (answers.q4 === "a mask") {
-          ctx.fillStyle = theme.secondary;
-          ctx.fillRect(45, 115, 230, 44);
-        }
-      } else {
-        if (answers.q4 === "a cape") {
-          ctx.fillStyle = theme.secondary;
-          ctx.beginPath(); ctx.moveTo(85, 205); ctx.lineTo(35, 320); ctx.lineTo(285, 320); ctx.lineTo(235, 205); ctx.fill();
-        }
-        ctx.fillStyle = theme.primary;
-        ctx.beginPath(); ctx.roundRect(80, 205, 160, 125, 45); ctx.fill();
-        ctx.lineWidth = 4; ctx.strokeStyle = "#0f172a"; ctx.stroke();
-
-        ctx.fillStyle = "#fde68a";
-        ctx.beginPath(); ctx.arc(160, 140, 62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-        ctx.fillStyle = "#1e293b";
+      // Subtle comic sunburst rays
+      ctx.save();
+      ctx.translate(w / 2, h * 0.45);
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate((Math.PI * 2) / 12);
         ctx.beginPath();
-        if (gender === "Girl") {
-          ctx.arc(160, 128, 66, Math.PI * 0.9, Math.PI * 2.1);
-          ctx.lineTo(226, 200); ctx.lineTo(94, 200);
-        } else {
-          ctx.arc(160, 125, 64, Math.PI, Math.PI * 2);
-        }
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-18, -240);
+        ctx.lineTo(18, -240);
+        ctx.closePath();
         ctx.fill();
+      }
+      ctx.restore();
 
-        if (answers.q4 === "a mask") {
-          ctx.fillStyle = theme.secondary;
-          ctx.beginPath(); ctx.roundRect(102, 120, 116, 34, 14); ctx.fill();
+      // Halftone dots corner accents
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      for (let rx = 20; rx <= 80; rx += 16) {
+        for (let ry = 20; ry <= 70; ry += 16) {
+          ctx.beginPath();
+          ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
+          ctx.fill();
         }
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(138, 137, 8, 0, Math.PI * 2); ctx.arc(182, 137, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#0f172a";
-        ctx.beginPath(); ctx.arc(138, 137, 4, 0, Math.PI * 2); ctx.arc(182, 137, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(160, 162, 16, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
       }
 
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath(); ctx.arc(268, 52, 34, 0, Math.PI * 2); ctx.fill();
+      // 2. Background scenery detail based on Q7 (Superhero Home)
+      ctx.save();
+      if (answers.q7 === "a house in the sky") {
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        [[58, 72, 20], [76, 68, 24], [94, 74, 18], [238, 62, 18], [256, 58, 22], [272, 64, 16]].forEach(([cx, cy, cr]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (answers.q7 === "a castle") {
+        ctx.fillStyle = "rgba(15,23,42,0.22)";
+        ctx.fillRect(28, 170, 42, 150);
+        ctx.fillRect(250, 170, 42, 150);
+        ctx.beginPath(); ctx.moveTo(24, 170); ctx.lineTo(49, 138); ctx.lineTo(74, 170); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(246, 170); ctx.lineTo(271, 138); ctx.lineTo(296, 170); ctx.fill();
+      } else if (answers.q7 === "a tree house") {
+        ctx.fillStyle = "rgba(22,163,74,0.32)";
+        [[46, 95, 36], [274, 95, 36]].forEach(([cx, cy, cr]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (answers.q7 === "a secret base") {
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(24, 24, 272, 272);
+      }
+      ctx.restore();
+
+      // 3. Flowing Superhero Cape behind body (always cute mini cape, extra dramatic if Q4 === "a cape")
+      const bigCape = answers.q4 === "a cape";
+      ctx.save();
+      ctx.fillStyle = theme.secondary;
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (bigCape) {
+        ctx.moveTo(95, 198);
+        ctx.quadraticCurveTo(30, 235, 18, 320);
+        ctx.lineTo(302, 320);
+        ctx.quadraticCurveTo(290, 235, 225, 198);
+      } else {
+        ctx.moveTo(106, 204);
+        ctx.quadraticCurveTo(68, 255, 62, 320);
+        ctx.lineTo(258, 320);
+        ctx.quadraticCurveTo(252, 255, 214, 204);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Cute Chibi Hero Arms & Outfit Gear (Q4: gloves / boots / cape / mask)
+      ctx.save();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#0f172a";
+      ctx.fillStyle = theme.primary;
+
+      // Left raised heroic fist arm
+      ctx.beginPath();
+      ctx.roundRect(68, 196, 36, 62, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Right heroic arm on hip / wave
+      ctx.beginPath();
+      ctx.roundRect(216, 204, 36, 62, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Hands / Hero Gloves (accent colored if Q4 === "gloves")
+      ctx.fillStyle = answers.q4 === "gloves" ? theme.accent : "#fde68a";
+      ctx.beginPath(); ctx.arc(86, 194, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(234, 264, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // 5. Cute Hero Torso / Costume Suit
+      ctx.save();
+      ctx.fillStyle = theme.primary;
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.roundRect(96, 196, 128, 128, 38);
+      ctx.fill();
+      ctx.stroke();
+
+      // Collar trim
       ctx.fillStyle = theme.accent;
-      ctx.font = "bold 30px sans-serif";
-      ctx.textAlign = "center";
-      const symMap = { "a star": "★", "a lightning bolt": "⚡", "a heart": "♥", "a moon": "☾" };
-      ctx.fillText(symMap[answers.q6] || "★", 268, 63);
+      ctx.beginPath();
+      ctx.moveTo(132, 196);
+      ctx.lineTo(160, 214);
+      ctx.lineTo(188, 196);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Utility Belt with Gold Buckle
+      ctx.fillStyle = theme.secondary;
+      ctx.fillRect(98, 294, 124, 18);
+      ctx.strokeRect(98, 294, 124, 18);
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.roundRect(144, 291, 32, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // If Q4 === "boots", show cute mini hero boot icons at bottom corners of suit!
+      if (answers.q4 === "boots") {
+        ctx.fillStyle = theme.accent;
+        ctx.beginPath();
+        ctx.roundRect(102, 304, 38, 18, 8);
+        ctx.roundRect(180, 304, 38, 18, 8);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 6. SUPERHERO LOGO / EMBLEM DIRECTLY ON THE CHEST OF THE COSTUME!
+      ctx.save();
+      const chestX = 160, chestY = 250;
+      // Glowing shield crest on chest
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(chestX, chestY, 31, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = theme.accent;
+      ctx.beginPath();
+      ctx.arc(chestX, chestY, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Draw chosen emblem (Q6) inside the chest crest!
+      drawEmblemShape(ctx, answers.q6, chestX, chestY, 19, theme.secondary, "#0f172a");
+      ctx.restore();
+
+      // 7. Cute Hero Head, Hair, Rosy Cheeks, Expressive Anime Eyes & Mask
+      ctx.save();
+      const isGirl = gender === "Girl";
+
+      // Back hair for Girl (cute twin pigtails)
+      if (isGirl) {
+        ctx.fillStyle = "#27272a";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(92, 134, 24, 0, Math.PI * 2);
+        ctx.arc(228, 134, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Hair ties matching costume accent
+        ctx.fillStyle = theme.accent;
+        ctx.beginPath();
+        ctx.arc(106, 128, 8, 0, Math.PI * 2);
+        ctx.arc(214, 128, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Cute ears
+      ctx.fillStyle = "#fed7aa";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(98, 144, 12, 0, Math.PI * 2);
+      ctx.arc(222, 144, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Chibi rounded face
+      ctx.fillStyle = "#ffedd5";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(160, 138, 62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cute styled hair bangs
+      ctx.fillStyle = "#27272a";
+      ctx.beginPath();
+      ctx.arc(160, 126, 63, Math.PI * 0.96, Math.PI * 2.04);
+      ctx.lineTo(214, 122);
+      ctx.lineTo(192, 106);
+      ctx.lineTo(174, 124);
+      ctx.lineTo(156, 104);
+      ctx.lineTo(136, 124);
+      ctx.lineTo(116, 108);
+      ctx.lineTo(104, 124);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Optional Hero Domino Mask across eyes (Q4 === "a mask")
+      if (answers.q4 === "a mask") {
+        ctx.fillStyle = theme.secondary;
+        ctx.beginPath();
+        ctx.moveTo(106, 124);
+        ctx.quadraticCurveTo(160, 132, 214, 124);
+        ctx.lineTo(210, 152);
+        ctx.quadraticCurveTo(160, 146, 110, 152);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Rosy cute cheeks
+      ctx.fillStyle = "rgba(244, 63, 94, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(122, 154, 10, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(198, 154, 10, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Big expressive cute eyes with white sparkle highlights
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.ellipse(136, 140, 8.5, 10.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(184, 140, 8.5, 10.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye shine dots
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(133, 136, 3.5, 0, Math.PI * 2);
+      ctx.arc(181, 136, 3.5, 0, Math.PI * 2);
+      ctx.arc(139, 143, 1.8, 0, Math.PI * 2);
+      ctx.arc(187, 143, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute eyelashes for Girl
+      if (isGirl) {
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(128, 134); ctx.lineTo(122, 130);
+        ctx.moveTo(192, 134); ctx.lineTo(198, 130);
+        ctx.stroke();
+      }
+
+      // Happy confident hero smile
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(160, 158, 14, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+
+      // 8. Superpower Aura Effects (Q2) & Cute Sidekick Badge (Q8)
+      ctx.save();
+      if (answers.q2 === "fly" || answers.q2 === "run very fast") {
+        ctx.strokeStyle = "rgba(255,255,255,0.8)";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        [[30, 140, 62, 140], [22, 165, 56, 165], [258, 140, 290, 140], [264, 165, 296, 165]].forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        });
+      } else if (answers.q2 === "lift heavy things") {
+        ctx.fillStyle = "#fef08a";
+        drawEmblemShape(ctx, "a star", 52, 166, 11, "#fef08a", "#0f172a");
+        drawEmblemShape(ctx, "a star", 104, 162, 9, "#fef08a", "#0f172a");
+      } else if (answers.q2 === "become invisible") {
+        ctx.strokeStyle = "rgba(255,255,255,0.75)";
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(160, 190, 118, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Cute Sidekick Sticker Badge in bottom-right corner if Q8 is selected
+      if (answers.q8) {
+        const partnerIcons = {
+          "a dog": "🐶",
+          "a cat": "🐱",
+          "a robot": "🤖",
+          "my best friend": "🧑‍🤝‍🧑"
+        };
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath(); ctx.arc(282, 282, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(282, 282, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "24px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(partnerIcons[answers.q8] || "🐾", 282, 284);
+      }
+      ctx.restore();
     }
 
     function updatePortraitCanvas() {
       const canvas = document.getElementById("portraitCanvas");
       if (!canvas) return;
-      drawHeroPortrait(canvas, getCurrentAnswers(), state.activeStudent?.gender || "Boy", state.portraitMode === "camera" ? state.capturedPhotoImg : null);
+      drawHeroPortrait(canvas, getCurrentAnswers(), state.activeStudent?.gender || "Boy");
     }
 
     window.submitSuperheroQuiz = async () => {
@@ -1210,9 +1464,16 @@
         createdAt: new Date().toISOString()
       };
 
-      await setDoc(pubDoc("submissions", subId), payload);
+      state.submissions = state.submissions.filter(s => s.id !== subId);
+      state.submissions.push({ id: subId, ...payload });
       state.activeSubmission = { id: subId, ...payload };
+      saveLocalBackup();
       refreshUI();
+      try {
+        await withTimeout(setDoc(pubDoc("submissions", subId), payload), 4000);
+      } catch (err) {
+        console.warn("Submission saved locally:", err.message);
+      }
     };
 
     function renderIDCardToCanvas(canvas, sub, onReady = null) {
@@ -1332,125 +1593,177 @@
       } catch (e) {}
     }
 
+    function withTimeout(promise, ms = 4000) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Cloud timeout")), ms))
+      ]);
+    }
+
     window.toggleClassActive = async (active) => {
       state.classSettings[state.teacherClass] = active;
       saveLocalBackup();
       refreshUI();
       try {
-        await authReadyPromise;
-        await setDoc(pubDoc("class_settings", state.teacherClass), { active, updatedAt: new Date().toISOString() });
+        await withTimeout(authReadyPromise, 3000);
+        await withTimeout(setDoc(pubDoc("class_settings", state.teacherClass), { active, updatedAt: new Date().toISOString() }), 4000);
       } catch (err) {
-        console.error("Failed to sync class active state:", err);
-        alert("Cloud sync warning: " + err.message);
+        console.warn("Cloud sync delayed/offline:", err.message);
       }
     };
+
     window.copyShareLink = () => {
       const inp = document.getElementById("shareLinkInput");
       inp.select();
       navigator.clipboard.writeText(inp.value);
     };
+
     window.openStudentModal = (docId = "") => {
-      document.getElementById("editRosterDocId").value = docId;
+      const modal = document.getElementById("studentFormModal");
+      document.getElementById("editRosterDocId").value = docId || "";
       if (docId) {
         const item = state.roster.find(r => r.id === docId);
         document.getElementById("modalFormTitle").textContent = "EDIT STUDENT";
-        document.getElementById("modalSeat").value = item.seat;
-        document.getElementById("modalEng").value = item.englishName || "";
-        document.getElementById("modalChi").value = item.chineseName || "";
+        document.getElementById("modalSeat").value = item ? item.seat : "";
+        document.getElementById("modalEng").value = item ? (item.englishName || "") : "";
+        document.getElementById("modalChi").value = item ? (item.chineseName || "") : "";
       } else {
         document.getElementById("modalFormTitle").textContent = "ADD STUDENT";
         document.getElementById("modalSeat").value = "";
         document.getElementById("modalEng").value = "";
         document.getElementById("modalChi").value = "";
       }
-      document.getElementById("studentFormModal").classList.remove("hidden");
+      modal.classList.remove("hidden");
+      setTimeout(() => document.getElementById("modalSeat").focus(), 50);
     };
-    window.closeStudentModal = () => document.getElementById("studentFormModal").classList.add("hidden");
+
+    window.closeStudentModal = () => {
+      document.getElementById("studentFormModal").classList.add("hidden");
+    };
 
     window.saveStudentRosterItem = async () => {
-      const docId = document.getElementById("editRosterDocId").value;
+      const docId = document.getElementById("editRosterDocId").value.trim();
       const seat = document.getElementById("modalSeat").value.trim();
       const englishName = document.getElementById("modalEng").value.trim();
       const chineseName = document.getElementById("modalChi").value.trim();
-      if (!seat) return alert("Seat Number is required.");
-      if (!englishName && !chineseName) return alert("Please enter at least an English Name or a Chinese Name.");
+
+      if (!seat) {
+        alert("Seat Number is required.");
+        return;
+      }
+      if (!englishName && !chineseName) {
+        alert("Please enter at least an English Name or a Chinese Name.");
+        return;
+      }
 
       const data = { classId: state.teacherClass, seat, englishName, chineseName };
-      try {
-        await authReadyPromise;
-        if (docId) {
-          await updateDoc(pubDoc("roster", docId), data);
-          const idx = state.roster.findIndex(r => r.id === docId);
-          if (idx > -1) state.roster[idx] = { id: docId, ...data };
-        } else {
-          const ref = await addDoc(pubCol("roster"), data);
-          if (!state.roster.some(r => r.id === ref.id)) {
-            state.roster.push({ id: ref.id, ...data });
-          }
-        }
-      } catch (err) {
-        console.error("Cloud save error, saving locally:", err);
-        const localId = docId || ("local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
-        const idx = state.roster.findIndex(r => r.id === localId);
-        if (idx > -1) state.roster[idx] = { id: localId, ...data };
-        else state.roster.push({ id: localId, ...data });
-        document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Only (Check Firebase Rules)`;
+      const tempId = docId || ("stu_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+
+      // 1. Update UI and close modal IMMEDIATELY so the button never freezes
+      if (docId) {
+        const idx = state.roster.findIndex(r => r.id === docId);
+        if (idx > -1) state.roster[idx] = { id: docId, ...data };
+      } else {
+        state.roster.push({ id: tempId, ...data });
       }
       saveLocalBackup();
       refreshUI();
       closeStudentModal();
+
+      // 2. Sync to Firebase Firestore in background
+      try {
+        await withTimeout(authReadyPromise, 3000);
+        if (docId && !docId.startsWith("stu_")) {
+          await withTimeout(updateDoc(pubDoc("roster", docId), data), 4000);
+        } else {
+          const ref = await withTimeout(addDoc(pubCol("roster"), data), 4000);
+          const idx = state.roster.findIndex(r => r.id === tempId);
+          if (idx > -1) state.roster[idx].id = ref.id;
+          saveLocalBackup();
+          refreshUI();
+        }
+      } catch (err) {
+        console.warn("Saved locally (Firestore sync pending):", err.message);
+        document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Saved Locally (Check Firebase Rules)`;
+      }
     };
 
-    window.openBulkModal = () => document.getElementById("bulkImportModal").classList.remove("hidden");
+    window.openBulkModal = () => {
+      document.getElementById("bulkImportModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("bulkTextArea").focus(), 50);
+    };
     window.closeBulkModal = () => document.getElementById("bulkImportModal").classList.add("hidden");
+
     window.processBulkImport = async () => {
       const raw = document.getElementById("bulkTextArea").value;
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (lines.length === 0) return alert("Please paste at least one student line.");
+      if (lines.length === 0) {
+        alert("Please paste at least one student line.");
+        return;
+      }
 
-      let addedCount = 0;
+      const newItems = [];
       for (const line of lines) {
         const parts = line.split(/[,，\t]/).map(s => s.trim());
         const seat = parts[0] || "";
         const englishName = parts[1] || "";
         const chineseName = parts[2] || "";
         if (seat && (englishName || chineseName)) {
-          const data = { classId: state.teacherClass, seat, englishName, chineseName };
-          try {
-            await authReadyPromise;
-            const ref = await addDoc(pubCol("roster"), data);
-            if (!state.roster.some(r => r.id === ref.id)) {
-              state.roster.push({ id: ref.id, ...data });
-            }
-          } catch (err) {
-            const localId = "local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-            state.roster.push({ id: localId, ...data });
-            document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Only (Check Firebase Rules)`;
-          }
-          addedCount++;
+          const tempId = "stu_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          const item = { id: tempId, classId: state.teacherClass, seat, englishName, chineseName };
+          state.roster.push(item);
+          newItems.push(item);
         }
       }
+
       saveLocalBackup();
       refreshUI();
       document.getElementById("bulkTextArea").value = "";
       closeBulkModal();
-      alert(`Imported ${addedCount} students into Class ${state.teacherClass}!`);
+
+      // Background sync to Firestore
+      try {
+        await withTimeout(authReadyPromise, 3000);
+        for (const item of newItems) {
+          const { id, ...data } = item;
+          const ref = await withTimeout(addDoc(pubCol("roster"), data), 4000);
+          const idx = state.roster.findIndex(r => r.id === id);
+          if (idx > -1) state.roster[idx].id = ref.id;
+        }
+        saveLocalBackup();
+        refreshUI();
+      } catch (err) {
+        console.warn("Bulk saved locally (Firestore sync pending):", err.message);
+        document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Saved Locally (Check Firebase Rules)`;
+      }
     };
 
     window.deleteRosterStudent = async (id) => {
       if (!confirm("Delete this student from the class roster?")) return;
+      state.roster = state.roster.filter(r => r.id !== id);
+      saveLocalBackup();
+      refreshUI();
       try {
-        await authReadyPromise;
-        await deleteDoc(pubDoc("roster", id));
-        state.roster = state.roster.filter(r => r.id !== id);
-        saveLocalBackup();
-        refreshUI();
+        if (!id.startsWith("stu_")) {
+          await withTimeout(authReadyPromise, 3000);
+          await withTimeout(deleteDoc(pubDoc("roster", id)), 4000);
+        }
       } catch (err) {
-        alert("Delete failed: " + err.message);
+        console.warn("Delete cloud sync warning:", err.message);
       }
     };
+
     window.deleteSubmissionRecord = async (subId) => {
-      if (confirm("Delete this student's submitted card so they can apply again?")) await deleteDoc(pubDoc("submissions", subId));
+      if (!confirm("Delete this student's submitted card so they can apply again?")) return;
+      state.submissions = state.submissions.filter(s => s.id !== subId);
+      saveLocalBackup();
+      refreshUI();
+      try {
+        await withTimeout(authReadyPromise, 3000);
+        await withTimeout(deleteDoc(pubDoc("submissions", subId)), 4000);
+      } catch (err) {
+        console.warn("Delete submission cloud sync warning:", err.message);
+      }
     };
 
     window.openTeacherPreview = (subId) => {
