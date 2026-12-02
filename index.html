@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Superhero Identity Card • Superhero Academy Official Member</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+      background-color: #0b1120;
+      background-image: radial-gradient(#1e293b 1.5px, transparent 1.5px);
+      background-size: 26px 26px;
+      color: #f8fafc;
+    }
+    .font-comic { font-family: 'Bangers', 'Noto Sans TC', cursive; letter-spacing: 0.06em; }
+    .dark-panel {
+      background-color: #131b2e;
+      border: 1.5px solid #26324d;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .dark-panel-gold {
+      background-color: #131b2e;
+      border: 1.5px solid #facc15;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .dark-panel-emerald {
+      background-color: #131b2e;
+      border: 1.5px solid #10b981;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .option-radio:checked + div {
+      background-color: rgba(250, 204, 21, 0.16);
+      border-color: #facc15;
+      color: #fde047;
+      box-shadow: 0 0 0 1px #facc15;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-[#0e1526]/95 backdrop-blur border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 p-0.5 shadow-lg">
+          <div class="w-full h-full bg-[#0b1120] rounded-[14px] flex items-center justify-center text-amber-400 text-xl">
+            🛡️
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <h1 class="font-comic text-2xl md:text-3xl text-amber-400 tracking-wider leading-none">SUPERHERO IDENTITY CARD</h1>
+            <span id="dbStatusBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Connecting...
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 font-medium mt-0.5">Superhero Academy • Official Member 超級英雄學院</p>
+        </div>
+      </div>
+
+      <div class="bg-[#161f35] border border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5">
+        <button id="navStudentBtn" onclick="switchMode('student')" class="px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-emerald-400 text-slate-950 shadow">
+          🧑‍🎓 Student Portal <span class="text-xs opacity-80">學生端</span>
+        </button>
+        <button id="navTeacherBtn" onclick="switchMode('teacher')" class="px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white">
+          🛡️ Teacher Dashboard <span class="text-xs opacity-80">教師端</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-7">
+
+    <!-- ==================== STUDENT PORTAL ==================== -->
+    <section id="studentView" class="space-y-6">
+
+      <!-- Centered Class Selector & Check-In Frame -->
+      <div id="studentGateWrapper" class="max-w-3xl mx-auto dark-panel-gold rounded-3xl p-6 md:p-9 space-y-7">
+        <div class="text-center space-y-2">
+          <span class="inline-block bg-amber-400/10 border border-amber-400/40 text-amber-300 text-xs font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full">
+            MISSION 10 • SPEAKING CHALLENGE
+          </span>
+          <h2 class="font-comic text-4xl md:text-5xl text-white tracking-wide pt-1">IF I WERE A SUPERHERO!</h2>
+          <p class="text-slate-300 text-sm md:text-base">如果我是一位超級英雄！請先選擇你的班級</p>
+        </div>
+
+        <!-- Class Pill Buttons (701 - 703) -->
+        <div class="space-y-3">
+          <p class="text-center text-xs font-extrabold tracking-wider uppercase text-amber-400">
+            SELECT YOUR CLASS 選擇班級 (701 - 703)
+          </p>
+          <div class="grid grid-cols-3 gap-3 md:gap-4">
+            <button type="button" onclick="selectStudentClass('701')" id="stuClassBtn701" class="py-4 rounded-2xl font-extrabold text-xl md:text-2xl border-2 transition bg-amber-300 text-slate-950 border-white shadow-lg">
+              701
+            </button>
+            <button type="button" onclick="selectStudentClass('702')" id="stuClassBtn702" class="py-4 rounded-2xl font-extrabold text-xl md:text-2xl border-2 transition bg-[#0e1526] text-white border-slate-700 hover:border-slate-500">
+              702
+            </button>
+            <button type="button" onclick="selectStudentClass('703')" id="stuClassBtn703" class="py-4 rounded-2xl font-extrabold text-xl md:text-2xl border-2 transition bg-[#0e1526] text-white border-slate-700 hover:border-slate-500">
+              703
+            </button>
+          </div>
+        </div>
+
+        <!-- Locked State Banner -->
+        <div id="studentLockedCard" class="rounded-2xl bg-rose-950/40 border border-rose-500/40 p-6 text-center space-y-2">
+          <div class="text-4xl">🔒</div>
+          <h3 class="text-lg font-extrabold text-rose-400">CLASS <span id="lockedClassLabel">701</span> IS LOCKED / 班級尚未開放</h3>
+          <p class="text-sm text-slate-300">Please wait for your teacher to activate Class <span id="lockedClassLabel2">701</span> before starting.</p>
+        </div>
+
+        <!-- Active Check-In Box -->
+        <div id="studentLoginCard" class="hidden rounded-2xl border-2 border-emerald-400/80 bg-[#0e1526]/90 p-5 md:p-6 space-y-5">
+          <div class="flex items-center justify-between gap-3 bg-emerald-950/60 border border-emerald-500/40 rounded-xl px-4 py-3">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">🔓</span>
+              <div>
+                <h3 class="text-sm font-extrabold text-emerald-400 uppercase">CLASS <span id="activeClassLabel">701</span> IS ACTIVE!</h3>
+                <p class="text-xs text-slate-300">班級已開放！請輸入資料驗證身分</p>
+              </div>
+            </div>
+            <span class="bg-emerald-400 text-slate-950 text-xs font-extrabold px-3 py-1 rounded-lg uppercase">LIVE</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-200 mb-1.5">Seat Number 座號 <span class="text-amber-400">*</span></label>
+              <input id="stuSeatInput" type="text" placeholder="e.g. 01 or 12" class="w-full bg-[#131b2e] border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-200 mb-1.5">Name (English or Chinese) 姓名 <span class="text-amber-400">*</span></label>
+              <input id="stuNameInput" type="text" placeholder="e.g. Alex or 王小明" class="w-full bg-[#131b2e] border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-200 mb-1.5">I am a... 我是... <span class="text-rose-400">* (Required 必選)</span></label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="stuGender" value="Boy" class="sr-only option-radio" />
+                <div class="bg-[#131b2e] border border-slate-700 rounded-xl py-3 text-center font-bold text-sm text-slate-200 transition">👦 Boy 男生</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="stuGender" value="Girl" class="sr-only option-radio" />
+                <div class="bg-[#131b2e] border border-slate-700 rounded-xl py-3 text-center font-bold text-sm text-slate-200 transition">👧 Girl 女生</div>
+              </label>
+            </div>
+          </div>
+
+          <div id="loginErrorBox" class="hidden bg-rose-950/80 border border-rose-500 text-rose-200 rounded-xl p-3 text-xs font-bold"></div>
+
+          <button onclick="verifyStudentAndStart()" class="w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-base py-3.5 rounded-xl shadow-lg transition">
+            Start Answering 10 Questions / 開始回答問題 ➔
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: 10 Questions + Photo Studio -->
+      <div id="studentQuizCard" class="hidden max-w-5xl mx-auto space-y-6">
+        <div class="dark-panel-emerald rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Active Cadet • Class <span id="quizClassDisplay">701</span></span>
+            <h2 class="text-xl md:text-2xl font-extrabold text-white mt-0.5" id="quizStudentDisplay">Seat #01 - Student</h2>
+          </div>
+          <div class="bg-[#0b1120] border border-slate-700 rounded-xl px-4 py-2 text-right">
+            <span class="text-xs text-slate-400 block">Progress 完成進度</span>
+            <span id="quizProgressText" class="font-comic text-2xl text-amber-400">0 / 10 Answered</span>
+          </div>
+        </div>
+
+        <div id="questionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+
+        <!-- Superhero Photo / Avatar Studio -->
+        <div class="dark-panel rounded-3xl p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <span class="bg-pink-500/20 border border-pink-500/50 text-pink-300 text-xs font-bold px-3 py-0.5 rounded-full">HERO PORTRAIT STUDIO</span>
+              <h3 class="font-comic text-2xl text-white mt-1.5">HERO PHOTO WITH SUPERHERO FILTER / 英雄大頭貼濾鏡</h3>
+              <p class="text-xs text-slate-400">Take a photo or upload a selfie to apply a custom superhero mask & aura filter based on your answers—or use the Auto Hero Generator!</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="setPortraitMode('avatar')" id="btnModeAvatar" class="bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-extrabold">🎨 Auto Hero Avatar</button>
+              <button type="button" onclick="setPortraitMode('camera')" id="btnModeCamera" class="bg-[#1c263f] text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-extrabold">📷 Take / Upload Photo</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-3">
+              <div id="cameraControls" class="hidden space-y-3">
+                <div class="relative bg-[#0b1120] rounded-2xl overflow-hidden aspect-square max-w-xs mx-auto border border-slate-700">
+                  <video id="webcamVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+                  <div id="cameraPlaceholder" class="w-full h-full flex flex-col items-center justify-center text-slate-400 p-4 text-center text-xs">
+                    <span class="text-4xl mb-2">📸</span>
+                    Start camera or upload an image to apply your custom superhero filter!
+                  </div>
+                </div>
+                <div class="flex flex-wrap justify-center gap-2">
+                  <button type="button" onclick="startWebcam()" class="bg-sky-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-extrabold">▶ Open Camera</button>
+                  <button type="button" onclick="captureWebcam()" class="bg-emerald-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-extrabold">📸 Snap Photo</button>
+                  <label class="bg-amber-400 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer">
+                    📁 Upload Photo
+                    <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
+                  </label>
+                </div>
+              </div>
+              <div id="avatarModeNote" class="bg-[#0e1526] border border-slate-700 rounded-2xl p-4 text-xs text-slate-300 leading-relaxed">
+                <strong class="text-amber-400">Auto Hero Generator Active:</strong> Your custom superhero illustration automatically updates with your chosen <strong>Costume Color</strong>, <strong>Outfit Gear</strong>, <strong>Emblem</strong>, and <strong>Gender</strong>!
+              </div>
+            </div>
+
+            <div class="flex flex-col items-center">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Live Portrait Preview / 頭像即時預覽</span>
+              <canvas id="portraitCanvas" width="320" height="320" class="w-56 h-56 rounded-2xl border-2 border-amber-400 shadow-xl bg-[#0b1120]"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div id="quizErrorBox" class="hidden bg-rose-950/90 border border-rose-500 text-rose-200 rounded-2xl p-4 font-bold text-xs"></div>
+
+        <button onclick="submitSuperheroQuiz()" id="submitQuizBtn" class="w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-comic text-3xl py-4 rounded-2xl shadow-xl transition">
+          ⚡ GENERATE MY SUPERHERO IDENTITY CARD! ⚡
+        </button>
+      </div>
+
+      <!-- Step 3: Result View -->
+      <div id="studentResultCard" class="hidden max-w-5xl mx-auto space-y-6">
+        <div id="duplicateNoticeBanner" class="hidden dark-panel-gold rounded-2xl p-4 flex items-center gap-3">
+          <span class="text-3xl">⚠️</span>
+          <div>
+            <h3 class="font-bold text-amber-300">Already Registered! / 您已經申請過超級英雄證了</h3>
+            <p class="text-xs text-slate-300">Each student can only apply once. Here is your official Superhero Identity Card (ask your teacher if you need a reset).</p>
+          </div>
+        </div>
+
+        <div class="dark-panel rounded-3xl p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 flex flex-col items-center">
+            <canvas id="idCardCanvas" width="900" height="560" class="w-full max-w-2xl rounded-2xl border-2 border-amber-400 shadow-2xl"></canvas>
+          </div>
+          <div class="lg:col-span-5 space-y-4">
+            <span class="bg-emerald-400/20 border border-emerald-400/50 text-emerald-300 font-bold text-xs px-3 py-1 rounded-full">OFFICIAL MEMBER ISSUED</span>
+            <h2 class="font-comic text-4xl text-amber-400" id="resHeroTitle">CAPTAIN FLASH</h2>
+            <p class="text-xs text-slate-300 bg-[#0b1120] p-4 rounded-xl border border-slate-800 leading-relaxed" id="resHeroBio"></p>
+
+            <div class="space-y-2.5 pt-2">
+              <button onclick="downloadStudentPNG()" class="w-full bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm">
+                🖼️ Download Identity Card Image (PNG)
+              </button>
+              <button onclick="downloadStudentPDF()" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm">
+                📄 Download Full Superhero Dossier (PDF)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dark-panel rounded-3xl p-6 space-y-4">
+          <h3 class="font-comic text-2xl text-white">🗣️ SPEAKING CHALLENGE SCRIPT / 英語口說挑戰句型</h3>
+          <div id="speakingSentencesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TEACHER DASHBOARD ==================== -->
+    <section id="teacherView" class="hidden space-y-6">
+
+      <!-- Top Row: Command Center & QR Code Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Teacher Command Center -->
+        <div class="lg:col-span-7 dark-panel-gold rounded-3xl p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider text-amber-400">TEACHER COMMAND CENTER • 教師控制台</p>
+              <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-0.5">Select & Activate Class (701 - 703)</h2>
+            </div>
+            <span id="teacherStatusPill" class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Class 701: ACTIVE
+            </span>
+          </div>
+
+          <!-- 3 Class Toggle Cards -->
+          <div class="grid grid-cols-3 gap-3">
+            <button type="button" onclick="selectTeacherClass('701')" id="tClassCard701" class="p-4 rounded-2xl border-2 text-center transition bg-amber-300 text-slate-950 border-white shadow-lg">
+              <div class="font-extrabold text-lg">Class 701</div>
+              <div id="tClassBadge701" class="text-xs font-extrabold mt-1 text-emerald-800">● LIVE</div>
+            </button>
+            <button type="button" onclick="selectTeacherClass('702')" id="tClassCard702" class="p-4 rounded-2xl border text-center transition bg-[#0e1526] text-white border-slate-800 hover:border-slate-600">
+              <div class="font-extrabold text-lg">Class 702</div>
+              <div id="tClassBadge702" class="text-xs font-bold mt-1 text-slate-400">OFFLINE</div>
+            </button>
+            <button type="button" onclick="selectTeacherClass('703')" id="tClassCard703" class="p-4 rounded-2xl border text-center transition bg-[#0e1526] text-white border-slate-800 hover:border-slate-600">
+              <div class="font-extrabold text-lg">Class 703</div>
+              <div id="tClassBadge703" class="text-xs font-bold mt-1 text-slate-400">OFFLINE</div>
+            </button>
+          </div>
+
+          <!-- Gate Control Box -->
+          <div class="bg-[#0e1526] border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Class <span id="gateClassNum" class="text-amber-400">701</span> Gate Control 班級開放控制</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Students can only enter and answer questions when their class is Activated.</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <button id="btnActivateClass" onclick="toggleClassActive(true)" class="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm px-5 py-2.5 rounded-xl transition">
+                ▶ Activate Class 701
+              </button>
+              <button id="btnDeactivateClass" onclick="toggleClassActive(false)" class="bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-sm px-5 py-2.5 rounded-xl transition">
+                ⭕ Deactivate Class 701
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Stat Counters -->
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-[#0e1526] border border-slate-800 rounded-2xl p-4 text-center">
+              <p class="text-[11px] font-bold uppercase text-slate-400">TOTAL ROSTER 總人數</p>
+              <p id="statTotalStudents" class="text-3xl font-extrabold text-white mt-1">0</p>
+            </div>
+            <div class="bg-[#0e1526] border border-emerald-500/40 rounded-2xl p-4 text-center">
+              <p class="text-[11px] font-bold uppercase text-emerald-400">GENERATED 已完成</p>
+              <p id="statGeneratedCount" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+            </div>
+            <div class="bg-[#0e1526] border border-rose-500/40 rounded-2xl p-4 text-center">
+              <p class="text-[11px] font-bold uppercase text-rose-400">PENDING 未完成</p>
+              <p id="statPendingCount" class="text-3xl font-extrabold text-rose-400 mt-1">0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Student Access QR Code -->
+        <div class="lg:col-span-5 dark-panel-emerald rounded-3xl p-6 flex flex-col items-center justify-center text-center space-y-4">
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">STUDENT ACCESS QR CODE • 學生掃描連線</p>
+            <h3 class="text-2xl font-extrabold text-white mt-1">Class <span id="qrClassNum" class="text-amber-400">701</span> Join Code</h3>
+          </div>
+
+          <div id="qrWrapper" class="flex flex-col items-center space-y-4 w-full">
+            <div class="p-3.5 bg-white rounded-2xl border-4 border-amber-300 shadow-xl">
+              <div id="qrcodeBox"></div>
+            </div>
+
+            <div class="w-full max-w-sm bg-[#0b1120] border border-slate-800 rounded-xl p-1.5 flex items-center gap-2">
+              <input id="shareLinkInput" readonly class="bg-transparent text-xs text-slate-300 px-2 flex-1 focus:outline-none truncate" />
+              <button onclick="copyShareLink()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-lg shrink-0">
+                Copy Link
+              </button>
+            </div>
+
+            <button onclick="openStudentViewForClass()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+              🔗 Open Student View for Class <span id="qrLinkClassNum">701</span> ➔
+            </button>
+          </div>
+
+          <div id="qrInactivePlaceholder" class="hidden py-10 text-slate-400 text-sm font-semibold">
+            Click <strong>Activate Class</strong> on the left to unlock the QR code for students.
+          </div>
+        </div>
+      </div>
+
+      <!-- Teacher Sub-Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div class="flex flex-wrap gap-2.5">
+          <button id="tabCardsBtn" onclick="switchTeacherTab('cards')" class="px-4 py-2.5 rounded-xl font-extrabold text-sm bg-emerald-400 text-slate-950 shadow">
+            🪪 Generated Cards & Status (提交追蹤)
+          </button>
+          <button id="tabRosterBtn" onclick="switchTeacherTab('roster')" class="px-4 py-2.5 rounded-xl font-extrabold text-sm bg-[#161f35] text-slate-200 border border-slate-700 hover:border-slate-500">
+            📋 Manage Student Roster (學生名單管理)
+          </button>
+        </div>
+        <div class="text-xs font-bold text-slate-400">
+          Viewing Class <span id="viewingClassLabel" class="text-amber-400 font-extrabold">701</span>
+        </div>
+      </div>
+
+      <!-- Sub-Tab A: Generated Cards & Pending Status -->
+      <div id="teacherCardsTab" class="space-y-6">
+        <div class="dark-panel rounded-3xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-extrabold text-emerald-400 flex items-center gap-2">
+              ✅ Generated Superhero Identity Cards (<span id="genCardsHeaderCount">0</span>)
+            </h3>
+            <span class="text-xs text-slate-400">Click View/Download or Reset to allow re-submission</span>
+          </div>
+
+          <div id="generatedCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <div class="dark-panel rounded-3xl p-6 space-y-4 border-rose-500/30">
+          <h3 class="text-lg font-extrabold text-rose-400 flex items-center gap-2">
+            ⏳ Students Who Haven't Generated Yet (<span id="pendingHeaderCount">0</span>)
+          </h3>
+          <div id="pendingStudentsList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab B: Manage Student Roster -->
+      <div id="teacherRosterTab" class="hidden dark-panel rounded-3xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h3 class="text-xl font-extrabold text-white">Class <span id="rosterClassTitle" class="text-amber-400">701</span> Student Roster</h3>
+            <p class="text-xs text-slate-400">Students must match at least one of Seat Number, English Name, or Chinese Name to start.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openStudentModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs">
+              + Add Student
+            </button>
+            <button onclick="openBulkModal()" class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs">
+              📋 Bulk Paste Roster
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-[#0b1120] text-slate-300 border-b border-slate-800">
+                <th class="p-3 rounded-tl-xl">Seat #</th>
+                <th class="p-3">English Name</th>
+                <th class="p-3">Chinese Name</th>
+                <th class="p-3">Status</th>
+                <th class="p-3 rounded-tr-xl text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rosterTableBody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Add/Edit Student Modal -->
+  <div id="studentFormModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="dark-panel-gold rounded-3xl p-6 max-w-md w-full space-y-4">
+      <h3 id="modalFormTitle" class="font-comic text-2xl text-amber-400">ADD STUDENT</h3>
+      <input type="hidden" id="editRosterDocId" />
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">Seat Number / 座號 *</label>
+        <input id="modalSeat" type="text" class="w-full bg-[#0b1120] border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-bold" placeholder="01" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">English Name / 英文名字</label>
+        <input id="modalEng" type="text" class="w-full bg-[#0b1120] border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-bold" placeholder="Alex" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">Chinese Name / 中文姓名</label>
+        <input id="modalChi" type="text" class="w-full bg-[#0b1120] border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-bold" placeholder="王小明" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeStudentModal()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-xl font-bold text-xs">Cancel</button>
+        <button onclick="saveStudentRosterItem()" class="bg-emerald-400 text-slate-950 px-5 py-2 rounded-xl font-extrabold text-xs">Save Student</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Import Modal -->
+  <div id="bulkImportModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="dark-panel-gold rounded-3xl p-6 max-w-lg w-full space-y-4">
+      <h3 class="font-comic text-2xl text-amber-400">BULK IMPORT STUDENTS</h3>
+      <p class="text-xs text-slate-300">Paste one student per line formatted as: <code class="text-amber-300">Seat, English Name, Chinese Name</code></p>
+      <textarea id="bulkTextArea" rows="6" class="w-full bg-[#0b1120] border border-slate-700 rounded-xl p-3 text-xs font-mono text-white" placeholder="01, Alex, 王小明&#10;02, Mia, 林小華&#10;03, Ryan, 張大衛"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeBulkModal()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-xl font-bold text-xs">Cancel</button>
+        <button onclick="processBulkImport()" class="bg-sky-400 text-slate-950 px-5 py-2 rounded-xl font-extrabold text-xs">Import All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Card Preview Modal -->
+  <div id="teacherPreviewModal" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="dark-panel-gold rounded-3xl p-6 max-w-3xl w-full space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="previewModalHeader" class="font-comic text-2xl text-amber-400">STUDENT IDENTITY CARD</h3>
+        <button onclick="closePreviewModal()" class="bg-rose-500 text-white px-3 py-1 rounded-xl font-bold text-xs">✕ Close</button>
+      </div>
+      <canvas id="teacherPreviewCanvas" width="900" height="560" class="w-full rounded-2xl border-2 border-amber-400"></canvas>
+      <div class="flex flex-wrap gap-3 justify-end">
+        <button onclick="downloadTeacherPreviewPNG()" class="bg-sky-400 text-slate-950 px-4 py-2 rounded-xl font-extrabold text-xs">🖼️ Download PNG</button>
+        <button onclick="downloadTeacherPreviewPDF()" class="bg-amber-400 text-slate-950 px-4 py-2 rounded-xl font-extrabold text-xs">📄 Download PDF Dossier</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc,
+      collection, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDP103VibDR7uHlIXOk9IM-mRrRT4jlQ28",
+      authDomain: "superhero-identity-card.firebaseapp.com",
+      projectId: "superhero-identity-card",
+      storageBucket: "superhero-identity-card.firebasestorage.app",
+      messagingSenderId: "385153695888",
+      appId: "1:385153695888:web:5e7e4fcfff651584e25815",
+      measurementId: "G-D949PGHMYM"
+    };
+
+    const APP_ID = "superhero-academy-m10";
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const QUESTIONS = [
+      { id: "q1", num: "01", titleEn: "Your Superhero Name", titleZh: "你的超級英雄名字", promptEn: "What is your superhero name?", promptZh: "你的超級英雄名字是什麼？", prefix: "My superhero name is", suffix: ".", options: ["Captain Flash", "Moon Hero", "Super Star", "Ice Hero"] },
+      { id: "q2", num: "02", titleEn: "Your Superpower", titleZh: "你的超能力", promptEn: "Imagine you are a superhero. What can you do?", promptZh: "想像你是一位超級英雄。你會什麼超能力？", prefix: "I can", suffix: ".", options: ["fly", "lift heavy things", "run very fast", "become invisible"] },
+      { id: "q3", num: "03", titleEn: "Your Missing Power", titleZh: "你沒有的超能力", promptEn: "What can't you do?", promptZh: "你不會什麼超能力？", prefix: "I can't", suffix: ".", options: ["swim", "fly", "jump high", "talk to animals"] },
+      { id: "q4", num: "04", titleEn: "Your Superhero Outfit", titleZh: "你的超級英雄服裝", promptEn: "What do you want to wear?", promptZh: "你想穿戴什麼？", prefix: "I want to wear", suffix: ".", options: ["a cape", "a mask", "boots", "gloves"] },
+      { id: "q5", num: "05", titleEn: "Your Superhero Color", titleZh: "你的超級英雄代表色", promptEn: "What color do you want your superhero costume to be?", promptZh: "你希望你的超級英雄服裝是什麼顏色？", prefix: "I want a", suffix: "costume.", options: ["red", "blue", "yellow", "green", "purple", "pink", "black", "orange"] },
+      { id: "q6", num: "06", titleEn: "Your Superhero Symbol", titleZh: "你的超級英雄標誌", promptEn: "What symbol do you want on your costume?", promptZh: "你想在服裝上放什麼標誌？", prefix: "I want", suffix: "on my costume.", options: ["a star", "a lightning bolt", "a heart", "a moon"] },
+      { id: "q7", num: "07", titleEn: "Your Superhero Home", titleZh: "你的超級英雄住所", promptEn: "Where do you want to live?", promptZh: "你想住在哪裡？", prefix: "I want to live in", suffix: ".", options: ["a tree house", "a castle", "a secret base", "a house in the sky"] },
+      { id: "q8", num: "08", titleEn: "Your Superhero Partner", titleZh: "你的超級英雄夥伴", promptEn: "Who do you want as your superhero partner?", promptZh: "你想要誰當你的超級英雄夥伴？", prefix: "I want", suffix: "as my partner.", options: ["a dog", "a cat", "a robot", "my best friend"] },
+      { id: "q9", num: "09", titleEn: "Your Superhero Mission", titleZh: "你的超級英雄任務", promptEn: "You are a superhero. How can you help others?", promptZh: "你是一位超級英雄。你可以如何幫助別人？", prefix: "I can", suffix: ".", options: ["help animals", "help older people", "clean the city"] },
+      { id: "q10", num: "10", titleEn: "Your Superhero Team", titleZh: "你的超級英雄隊伍", promptEn: "What can you and your superhero team do together?", promptZh: "你和你的超級英雄隊伍可以一起做什麼？", prefix: "We can", suffix: "together.", options: ["plant trees", "fly", "help people", "protect the Earth", "play games"] }
+    ];
+
+    const COLOR_MAP = {
+      red: { primary: "#ef4444", secondary: "#991b1b", accent: "#fef08a", text: "#ffffff" },
+      blue: { primary: "#2563eb", secondary: "#1e3a8a", accent: "#7dd3fc", text: "#ffffff" },
+      yellow: { primary: "#facc15", secondary: "#a16207", accent: "#fef9c3", text: "#0f172a" },
+      green: { primary: "#16a34a", secondary: "#14532d", accent: "#bbf7d0", text: "#ffffff" },
+      purple: { primary: "#9333ea", secondary: "#581c87", accent: "#f3e8ff", text: "#ffffff" },
+      pink: { primary: "#ec4899", secondary: "#831843", accent: "#fce7f3", text: "#ffffff" },
+      black: { primary: "#1e293b", secondary: "#020617", accent: "#38bdf8", text: "#ffffff" },
+      orange: { primary: "#f97316", secondary: "#9a3412", accent: "#ffedd5", text: "#ffffff" }
+    };
+
+    let state = {
+      mode: "student",
+      teacherTab: "cards",
+      studentClass: "701",
+      teacherClass: "701",
+      classSettings: { "701": false, "702": false, "703": false },
+      roster: [],
+      submissions: [],
+      activeStudent: null,
+      activeSubmission: null,
+      portraitMode: "avatar",
+      capturedPhotoImg: null,
+      webcamStream: null,
+      previewSubmission: null
+    };
+
+    const pubCol = (name) => collection(db, "artifacts", APP_ID, "public", "data", name);
+    const pubDoc = (name, id) => doc(db, "artifacts", APP_ID, "public", "data", name, id);
+
+    signInAnonymously(auth).catch(err => {
+      document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> DB Error`;
+      console.error(err);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+      document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live Sync Ready`;
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const qClass = urlParams.get("class");
+      if (["701", "702", "703"].includes(qClass)) {
+        state.studentClass = qClass;
+      }
+
+      onSnapshot(pubCol("class_settings"), (snap) => {
+        snap.forEach(d => { state.classSettings[d.id] = !!d.data().active; });
+        refreshUI();
+      });
+
+      onSnapshot(pubCol("roster"), (snap) => {
+        state.roster = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        refreshUI();
+      });
+
+      onSnapshot(pubCol("submissions"), (snap) => {
+        state.submissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        refreshUI();
+      });
+    });
+
+    function buildQuestionsHTML() {
+      const container = document.getElementById("questionsContainer");
+      container.innerHTML = QUESTIONS.map((q) => `
+        <div class="dark-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="bg-amber-400 text-slate-950 font-comic text-base px-2.5 py-0.5 rounded-lg">Q${q.num}</span>
+              <span class="text-xs font-bold text-slate-400">${q.titleZh}</span>
+            </div>
+            <h4 class="font-extrabold text-base text-white">${q.titleEn}</h4>
+            <p class="text-xs text-slate-300 mt-0.5">${q.promptEn}</p>
+            <p class="text-[11px] text-slate-400 mb-3">${q.promptZh}</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${q.options.map(opt => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="${q.id}" value="${opt}" onchange="onAnswerChanged()" class="sr-only option-radio" />
+                  <div class="bg-[#0b1120] border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-200 hover:border-slate-500 transition">
+                    ${opt}
+                  </div>
+                </label>
+              `).join("")}
+            </div>
+          </div>
+          <div class="bg-[#0b1120] border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-300">
+            🗣️ Say: <span id="preview_${q.id}" class="underline decoration-amber-400 decoration-2">${q.prefix} _____ ${q.suffix}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+    buildQuestionsHTML();
+
+    window.switchMode = (mode) => {
+      state.mode = mode;
+      document.getElementById("studentView").classList.toggle("hidden", mode !== "student");
+      document.getElementById("teacherView").classList.toggle("hidden", mode !== "teacher");
+
+      const sBtn = document.getElementById("navStudentBtn");
+      const tBtn = document.getElementById("navTeacherBtn");
+      if (mode === "student") {
+        sBtn.className = "px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-emerald-400 text-slate-950 shadow";
+        tBtn.className = "px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white";
+      } else {
+        tBtn.className = "px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-amber-400 text-slate-950 shadow";
+        sBtn.className = "px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white";
+      }
+      refreshUI();
+    };
+
+    window.switchTeacherTab = (tab) => {
+      state.teacherTab = tab;
+      document.getElementById("teacherCardsTab").classList.toggle("hidden", tab !== "cards");
+      document.getElementById("teacherRosterTab").classList.toggle("hidden", tab !== "roster");
+
+      const cBtn = document.getElementById("tabCardsBtn");
+      const rBtn = document.getElementById("tabRosterBtn");
+      if (tab === "cards") {
+        cBtn.className = "px-4 py-2.5 rounded-xl font-extrabold text-sm bg-emerald-400 text-slate-950 shadow";
+        rBtn.className = "px-4 py-2.5 rounded-xl font-extrabold text-sm bg-[#161f35] text-slate-200 border border-slate-700 hover:border-slate-500";
+      } else {
+        rBtn.className = "px-4 py-2.5 rounded-xl font-extrabold text-sm bg-amber-400 text-slate-950 shadow";
+        cBtn.className = "px-4 py-2.5 rounded-xl font-extrabold text-sm bg-[#161f35] text-slate-200 border border-slate-700 hover:border-slate-500";
+      }
+    };
+
+    window.selectStudentClass = (cls) => {
+      state.studentClass = cls;
+      state.activeStudent = null;
+      state.activeSubmission = null;
+      refreshUI();
+    };
+
+    window.selectTeacherClass = (cls) => {
+      state.teacherClass = cls;
+      refreshUI();
+    };
+
+    window.openStudentViewForClass = () => {
+      state.studentClass = state.teacherClass;
+      state.activeStudent = null;
+      state.activeSubmission = null;
+      switchMode("student");
+    };
+
+    function refreshUI() {
+      // Update Student Class Buttons
+      ["701", "702", "703"].forEach(c => {
+        const btn = document.getElementById(`stuClassBtn${c}`);
+        if (c === state.studentClass) {
+          btn.className = "py-4 rounded-2xl font-extrabold text-xl md:text-2xl border-2 transition bg-amber-300 text-slate-950 border-white shadow-lg";
+        } else {
+          btn.className = "py-4 rounded-2xl font-extrabold text-xl md:text-2xl border-2 transition bg-[#0e1526] text-white border-slate-700 hover:border-slate-500";
+        }
+      });
+
+      const cls = state.studentClass;
+      const isOpen = !!state.classSettings[cls];
+      document.getElementById("lockedClassLabel").textContent = cls;
+      document.getElementById("lockedClassLabel2").textContent = cls;
+      document.getElementById("activeClassLabel").textContent = cls;
+
+      if (!isOpen) {
+        document.getElementById("studentGateWrapper").classList.remove("hidden");
+        document.getElementById("studentLockedCard").classList.remove("hidden");
+        document.getElementById("studentLoginCard").classList.add("hidden");
+        document.getElementById("studentQuizCard").classList.add("hidden");
+        document.getElementById("studentResultCard").classList.add("hidden");
+      } else if (state.activeSubmission) {
+        document.getElementById("studentGateWrapper").classList.add("hidden");
+        document.getElementById("studentQuizCard").classList.add("hidden");
+        document.getElementById("studentResultCard").classList.remove("hidden");
+        renderResultView(state.activeSubmission);
+      } else if (state.activeStudent) {
+        document.getElementById("studentGateWrapper").classList.add("hidden");
+        document.getElementById("studentQuizCard").classList.remove("hidden");
+        document.getElementById("studentResultCard").classList.add("hidden");
+        updatePortraitCanvas();
+      } else {
+        document.getElementById("studentGateWrapper").classList.remove("hidden");
+        document.getElementById("studentLockedCard").classList.add("hidden");
+        document.getElementById("studentLoginCard").classList.remove("hidden");
+        document.getElementById("studentQuizCard").classList.add("hidden");
+        document.getElementById("studentResultCard").classList.add("hidden");
+      }
+
+      // Teacher Dashboard Refresh
+      const tCls = state.teacherClass;
+      const tActive = !!state.classSettings[tCls];
+
+      ["701", "702", "703"].forEach(c => {
+        const card = document.getElementById(`tClassCard${c}`);
+        const badge = document.getElementById(`tClassBadge${c}`);
+        const cLive = !!state.classSettings[c];
+        if (c === tCls) {
+          card.className = "p-4 rounded-2xl border-2 text-center transition bg-amber-300 text-slate-950 border-white shadow-lg";
+          badge.className = cLive ? "text-xs font-extrabold mt-1 text-emerald-800" : "text-xs font-bold mt-1 text-slate-700";
+        } else {
+          card.className = "p-4 rounded-2xl border text-center transition bg-[#0e1526] text-white border-slate-800 hover:border-slate-600";
+          badge.className = cLive ? "text-xs font-extrabold mt-1 text-emerald-400" : "text-xs font-bold mt-1 text-slate-400";
+        }
+        badge.textContent = cLive ? "● LIVE" : "OFFLINE";
+      });
+
+      const statusPill = document.getElementById("teacherStatusPill");
+      statusPill.innerHTML = tActive
+        ? `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Class ${tCls}: ACTIVE`
+        : `<span class="w-2 h-2 rounded-full bg-slate-400"></span> Class ${tCls}: OFFLINE`;
+      statusPill.className = tActive
+        ? "text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-400 flex items-center gap-1.5"
+        : "text-xs font-bold px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400 flex items-center gap-1.5";
+
+      document.getElementById("gateClassNum").textContent = tCls;
+      document.getElementById("btnActivateClass").textContent = `▶ Activate Class ${tCls}`;
+      document.getElementById("btnDeactivateClass").textContent = `⭕ Deactivate Class ${tCls}`;
+      document.getElementById("viewingClassLabel").textContent = tCls;
+      document.getElementById("rosterClassTitle").textContent = tCls;
+
+      const qrWrap = document.getElementById("qrWrapper");
+      const qrEmpty = document.getElementById("qrInactivePlaceholder");
+      document.getElementById("qrClassNum").textContent = tCls;
+      document.getElementById("qrLinkClassNum").textContent = tCls;
+
+      if (tActive) {
+        qrWrap.classList.remove("hidden");
+        qrEmpty.classList.add("hidden");
+        const baseUrl = window.location.href.split("?")[0];
+        const joinUrl = `${baseUrl}?class=${tCls}`;
+        document.getElementById("shareLinkInput").value = joinUrl;
+        const box = document.getElementById("qrcodeBox");
+        if (box.dataset.rendered !== joinUrl) {
+          box.innerHTML = "";
+          new QRCode(box, { text: joinUrl, width: 170, height: 170 });
+          box.dataset.rendered = joinUrl;
+        }
+      } else {
+        qrWrap.classList.add("hidden");
+        qrEmpty.classList.remove("hidden");
+      }
+
+      const classRoster = state.roster.filter(r => r.classId === tCls).sort((a, b) => String(a.seat).localeCompare(String(b.seat), undefined, { numeric: true }));
+      const classSubs = state.submissions.filter(s => s.classId === tCls);
+      const generatedRoster = classRoster.filter(r => classSubs.some(s => s.rosterId === r.id));
+      const pendingRoster = classRoster.filter(r => !classSubs.some(s => s.rosterId === r.id));
+
+      document.getElementById("statTotalStudents").textContent = classRoster.length;
+      document.getElementById("statGeneratedCount").textContent = classSubs.length;
+      document.getElementById("statPendingCount").textContent = pendingRoster.length;
+      document.getElementById("genCardsHeaderCount").textContent = classSubs.length;
+      document.getElementById("pendingHeaderCount").textContent = pendingRoster.length;
+
+      // Render Generated Cards Grid
+      const cardsGrid = document.getElementById("generatedCardsGrid");
+      cardsGrid.innerHTML = classSubs.map(sub => `
+        <div class="bg-[#0e1526] border border-emerald-500/40 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center gap-3">
+            <img src="${sub.portraitDataUrl}" class="w-16 h-16 rounded-xl border border-amber-400 object-cover bg-[#0b1120]" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="bg-amber-400 text-slate-950 text-[11px] font-extrabold px-2 py-0.5 rounded">#${sub.seat}</span>
+                <span class="text-emerald-400 font-extrabold text-sm truncate">${sub.answers.q1}</span>
+              </div>
+              <p class="font-bold text-white text-sm truncate mt-1">${sub.englishName} ${sub.chineseName}</p>
+              <p class="text-xs text-slate-400 truncate">Power: ${sub.answers.q2}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button onclick="openTeacherPreview('${sub.id}')" class="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs py-2 rounded-xl">👁️ View</button>
+            <button onclick="downloadSubPDFDirect('${sub.id}')" class="bg-amber-300 hover:bg-amber-200 text-slate-950 font-extrabold text-xs py-2 rounded-xl">📄 PDF</button>
+            <button onclick="deleteSubmissionRecord('${sub.id}')" class="bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs py-2 rounded-xl">🗑️ Reset</button>
+          </div>
+        </div>
+      `).join("") || `<div class="col-span-full text-center py-6 text-slate-400 text-xs">No superhero cards generated yet for Class ${tCls}.</div>`;
+
+      // Render Pending Students
+      const pendingList = document.getElementById("pendingStudentsList");
+      pendingList.innerHTML = pendingRoster.map(r => `
+        <div class="bg-[#0e1526] border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-extrabold text-amber-400">#${r.seat}</span>
+            <span class="text-xs font-bold text-white ml-1.5">${r.englishName || ""} ${r.chineseName || ""}</span>
+          </div>
+          <span class="text-[11px] font-bold text-rose-400">Pending</span>
+        </div>
+      `).join("") || `<div class="col-span-full bg-[#0e1526] border border-slate-800 rounded-xl p-4 text-center text-xs font-bold text-emerald-400">🎉 All students on the Class ${tCls} roster have generated their cards!</div>`;
+
+      // Render Roster Table
+      const tbody = document.getElementById("rosterTableBody");
+      tbody.innerHTML = classRoster.map(r => {
+        const sub = classSubs.find(s => s.rosterId === r.id);
+        return `
+          <tr class="hover:bg-[#0e1526]/70">
+            <td class="p-3 font-extrabold text-amber-400">${r.seat}</td>
+            <td class="p-3 font-bold text-white">${r.englishName || "-"}</td>
+            <td class="p-3 font-bold text-white">${r.chineseName || "-"}</td>
+            <td class="p-3">${sub ? '<span class="bg-emerald-950 text-emerald-400 border border-emerald-500/40 px-2.5 py-0.5 rounded-full text-xs font-bold">✅ Generated</span>' : '<span class="bg-rose-950 text-rose-400 border border-rose-500/40 px-2.5 py-0.5 rounded-full text-xs font-bold">⏳ Pending</span>'}</td>
+            <td class="p-3 text-right space-x-1">
+              <button onclick="openStudentModal('${r.id}')" class="bg-slate-800 text-slate-200 px-2.5 py-1 rounded-lg text-xs font-bold">✏️ Edit</button>
+              <button onclick="deleteRosterStudent('${r.id}')" class="bg-rose-500/80 text-white px-2.5 py-1 rounded-lg text-xs font-bold">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="5" class="p-6 text-center text-slate-400 text-xs">No students in Class ${tCls} yet. Click "+ Add Student" or "Bulk Paste Roster".</td></tr>`;
+    }
+
+    window.verifyStudentAndStart = () => {
+      const seat = document.getElementById("stuSeatInput").value.trim();
+      const nameInput = document.getElementById("stuNameInput").value.trim();
+      const genderEl = document.querySelector('input[name="stuGender"]:checked');
+      const errBox = document.getElementById("loginErrorBox");
+
+      if (!seat || !nameInput || !genderEl) {
+        errBox.textContent = "Please enter your Seat Number, your Name (English or Chinese), and select Boy or Girl.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const normSeat = seat.replace(/^0+/, "");
+      const classRoster = state.roster.filter(r => r.classId === state.studentClass);
+      const matched = classRoster.find(r => {
+        const sMatch = normSeat && r.seat.replace(/^0+/, "") === normSeat;
+        const eMatch = r.englishName && r.englishName.toLowerCase() === nameInput.toLowerCase();
+        const cMatch = r.chineseName && r.chineseName === nameInput;
+        return sMatch || eMatch || cMatch;
+      });
+
+      if (!matched) {
+        errBox.textContent = `No matching student found in Class ${state.studentClass}. Please check your Seat Number or Name with your teacher.`;
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      errBox.classList.add("hidden");
+      const existingSub = state.submissions.find(s => s.classId === state.studentClass && s.rosterId === matched.id);
+      if (existingSub) {
+        state.activeStudent = matched;
+        state.activeSubmission = existingSub;
+        document.getElementById("duplicateNoticeBanner").classList.remove("hidden");
+        refreshUI();
+        return;
+      }
+
+      state.activeStudent = {
+        ...matched,
+        enteredEng: matched.englishName || nameInput,
+        enteredChi: matched.chineseName || "",
+        gender: genderEl.value
+      };
+      document.getElementById("quizClassDisplay").textContent = state.studentClass;
+      document.getElementById("quizStudentDisplay").textContent = `Seat #${state.activeStudent.seat} • ${state.activeStudent.enteredEng} ${state.activeStudent.enteredChi} (${state.activeStudent.gender})`;
+      refreshUI();
+    };
+
+    window.onAnswerChanged = () => {
+      let count = 0;
+      QUESTIONS.forEach(q => {
+        const sel = document.querySelector(`input[name="${q.id}"]:checked`);
+        const prev = document.getElementById(`preview_${q.id}`);
+        if (sel) {
+          count++;
+          prev.textContent = `${q.prefix} ${sel.value} ${q.suffix}`;
+        }
+      });
+      document.getElementById("quizProgressText").textContent = `${count} / 10 Answered`;
+      updatePortraitCanvas();
+    };
+
+    function getCurrentAnswers() {
+      const ans = {};
+      QUESTIONS.forEach(q => {
+        const sel = document.querySelector(`input[name="${q.id}"]:checked`);
+        if (sel) ans[q.id] = sel.value;
+      });
+      return ans;
+    }
+
+    window.setPortraitMode = (mode) => {
+      state.portraitMode = mode;
+      document.getElementById("cameraControls").classList.toggle("hidden", mode !== "camera");
+      document.getElementById("avatarModeNote").classList.toggle("hidden", mode !== "avatar");
+      updatePortraitCanvas();
+    };
+
+    window.startWebcam = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        state.webcamStream = stream;
+        const vid = document.getElementById("webcamVideo");
+        vid.srcObject = stream;
+        vid.classList.remove("hidden");
+        document.getElementById("cameraPlaceholder").classList.add("hidden");
+      } catch (e) {
+        alert("Camera unavailable. You can upload a photo or use Auto Hero Avatar!");
+      }
+    };
+
+    window.captureWebcam = () => {
+      const vid = document.getElementById("webcamVideo");
+      if (!vid.srcObject) return;
+      const c = document.createElement("canvas");
+      c.width = 320; c.height = 320;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(vid, 0, 0, 320, 320);
+      const img = new Image();
+      img.onload = () => { state.capturedPhotoImg = img; updatePortraitCanvas(); };
+      img.src = c.toDataURL("image/png");
+    };
+
+    window.handlePhotoUpload = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => { state.capturedPhotoImg = img; updatePortraitCanvas(); };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function drawHeroPortrait(canvas, answers, gender, photoImg) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const theme = COLOR_MAP[answers.q5] || COLOR_MAP.blue;
+
+      ctx.clearRect(0, 0, w, h);
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.7);
+      grad.addColorStop(0, theme.accent);
+      grad.addColorStop(1, theme.primary);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      if (photoImg) {
+        ctx.drawImage(photoImg, 0, 0, w, h);
+        ctx.fillStyle = theme.primary + "33";
+        ctx.fillRect(0, 0, w, h);
+        if (answers.q4 === "a mask") {
+          ctx.fillStyle = theme.secondary;
+          ctx.fillRect(45, 115, 230, 44);
+        }
+      } else {
+        if (answers.q4 === "a cape") {
+          ctx.fillStyle = theme.secondary;
+          ctx.beginPath(); ctx.moveTo(85, 205); ctx.lineTo(35, 320); ctx.lineTo(285, 320); ctx.lineTo(235, 205); ctx.fill();
+        }
+        ctx.fillStyle = theme.primary;
+        ctx.beginPath(); ctx.roundRect(80, 205, 160, 125, 45); ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = "#0f172a"; ctx.stroke();
+
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath(); ctx.arc(160, 140, 62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        if (gender === "Girl") {
+          ctx.arc(160, 128, 66, Math.PI * 0.9, Math.PI * 2.1);
+          ctx.lineTo(226, 200); ctx.lineTo(94, 200);
+        } else {
+          ctx.arc(160, 125, 64, Math.PI, Math.PI * 2);
+        }
+        ctx.fill();
+
+        if (answers.q4 === "a mask") {
+          ctx.fillStyle = theme.secondary;
+          ctx.beginPath(); ctx.roundRect(102, 120, 116, 34, 14); ctx.fill();
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(138, 137, 8, 0, Math.PI * 2); ctx.arc(182, 137, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath(); ctx.arc(138, 137, 4, 0, Math.PI * 2); ctx.arc(182, 137, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(160, 162, 16, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(268, 52, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = theme.accent;
+      ctx.font = "bold 30px sans-serif";
+      ctx.textAlign = "center";
+      const symMap = { "a star": "★", "a lightning bolt": "⚡", "a heart": "♥", "a moon": "☾" };
+      ctx.fillText(symMap[answers.q6] || "★", 268, 63);
+    }
+
+    function updatePortraitCanvas() {
+      const canvas = document.getElementById("portraitCanvas");
+      if (!canvas) return;
+      drawHeroPortrait(canvas, getCurrentAnswers(), state.activeStudent?.gender || "Boy", state.portraitMode === "camera" ? state.capturedPhotoImg : null);
+    }
+
+    window.submitSuperheroQuiz = async () => {
+      const answers = getCurrentAnswers();
+      const missing = QUESTIONS.filter(q => !answers[q.id]);
+      const errBox = document.getElementById("quizErrorBox");
+      if (missing.length > 0) {
+        errBox.textContent = `Please answer all 10 questions before generating! Missing: ${missing.map(m => "Q" + m.num).join(", ")}`;
+        errBox.classList.remove("hidden");
+        return;
+      }
+      errBox.classList.add("hidden");
+
+      const portraitDataUrl = document.getElementById("portraitCanvas").toDataURL("image/png");
+      const subId = `${state.studentClass}_${state.activeStudent.id}`;
+      const existing = await getDoc(pubDoc("submissions", subId));
+      if (existing.exists()) {
+        state.activeSubmission = { id: existing.id, ...existing.data() };
+        document.getElementById("duplicateNoticeBanner").classList.remove("hidden");
+        refreshUI();
+        return;
+      }
+
+      const payload = {
+        classId: state.studentClass,
+        rosterId: state.activeStudent.id,
+        seat: state.activeStudent.seat,
+        englishName: state.activeStudent.enteredEng || "",
+        chineseName: state.activeStudent.enteredChi || "",
+        gender: state.activeStudent.gender,
+        answers,
+        portraitDataUrl,
+        createdAt: new Date().toISOString()
+      };
+
+      await setDoc(pubDoc("submissions", subId), payload);
+      state.activeSubmission = { id: subId, ...payload };
+      refreshUI();
+    };
+
+    function renderIDCardToCanvas(canvas, sub, onReady = null) {
+      const ctx = canvas.getContext("2d");
+      const theme = COLOR_MAP[sub.answers.q5] || COLOR_MAP.blue;
+      ctx.fillStyle = "#0b1120";
+      ctx.fillRect(0, 0, 900, 560);
+
+      ctx.fillStyle = theme.primary;
+      ctx.fillRect(18, 18, 864, 96);
+      ctx.fillStyle = theme.text;
+      ctx.font = "900 42px Bangers, sans-serif";
+      ctx.fillText("SUPERHERO ACADEMY • OFFICIAL MEMBER", 40, 74);
+      ctx.font = "bold 20px Plus Jakarta Sans, sans-serif";
+      ctx.fillText(`CLASS ${sub.classId}  |  SEAT #${sub.seat}  |  ${sub.gender.toUpperCase()}`, 40, 102);
+
+      ctx.fillStyle = "#131b2e";
+      ctx.fillRect(18, 124, 864, 418);
+
+      ctx.fillStyle = "#facc15";
+      ctx.font = "900 44px Bangers, sans-serif";
+      ctx.fillText(sub.answers.q1.toUpperCase(), 330, 188);
+
+      ctx.font = "bold 20px Plus Jakarta Sans, sans-serif";
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(`Cadet: ${sub.englishName} ${sub.chineseName}`, 330, 222);
+
+      const lines = [
+        `⚡ Superpower: Can ${sub.answers.q2}`,
+        `🚫 Weakness: Can't ${sub.answers.q3}`,
+        `🦸 Costume: ${sub.answers.q5.toUpperCase()} + ${sub.answers.q4} (${sub.answers.q6})`,
+        `🏰 Base & Partner: ${sub.answers.q7} with ${sub.answers.q8}`,
+        `🌍 Mission: ${sub.answers.q9} & ${sub.answers.q10}`
+      ];
+      ctx.font = "bold 19px Plus Jakarta Sans, sans-serif";
+      ctx.fillStyle = "#f8fafc";
+      lines.forEach((line, i) => ctx.fillText(line, 330, 272 + i * 42));
+
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 42, 152, 260, 260);
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(42, 152, 260, 260);
+        if (onReady) onReady();
+      };
+      img.src = sub.portraitDataUrl;
+    }
+
+    function renderResultView(sub) {
+      document.getElementById("resHeroTitle").textContent = sub.answers.q1.toUpperCase();
+      document.getElementById("resHeroBio").textContent = `${sub.englishName} (${sub.chineseName}) is ${sub.answers.q1}, wearing a ${sub.answers.q5} costume with ${sub.answers.q4} and ${sub.answers.q6}.`;
+      renderIDCardToCanvas(document.getElementById("idCardCanvas"), sub);
+
+      document.getElementById("speakingSentencesList").innerHTML = QUESTIONS.map(q => `
+        <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-3.5">
+          <span class="text-xs font-bold text-amber-400">Q${q.num} • ${q.titleEn}</span>
+          <p class="font-bold text-white text-sm mt-0.5">${q.prefix} <span class="text-emerald-400 underline">${sub.answers[q.id]}</span> ${q.suffix}</p>
+        </div>
+      `).join("");
+    }
+
+    function exportDossierPDF(canvas, sub) {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      pdf.setFontSize(20);
+      pdf.text("SUPERHERO ACADEMY - OFFICIAL DOSSIER", 15, 18);
+      pdf.setFontSize(11);
+      pdf.text(`Class: ${sub.classId} | Seat: #${sub.seat} | Name: ${sub.englishName} ${sub.chineseName} | Gender: ${sub.gender}`, 15, 26);
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 15, 32, 180, 112);
+
+      let y = 155;
+      pdf.setFontSize(13);
+      pdf.text("Mission 10 / Speaking Challenge Answers:", 15, y);
+      y += 8;
+      pdf.setFontSize(10);
+      QUESTIONS.forEach(q => {
+        pdf.text(`${q.num}. ${q.titleEn}: ${q.prefix} ${sub.answers[q.id]} ${q.suffix}`, 15, y);
+        y += 7;
+      });
+      pdf.save(`Superhero_${sub.classId}_Seat${sub.seat}_${sub.answers.q1}.pdf`);
+    }
+
+    window.downloadStudentPNG = () => {
+      const link = document.createElement("a");
+      link.download = `Superhero_Card_${state.activeSubmission.seat}.png`;
+      link.href = document.getElementById("idCardCanvas").toDataURL("image/png");
+      link.click();
+    };
+    window.downloadStudentPDF = () => exportDossierPDF(document.getElementById("idCardCanvas"), state.activeSubmission);
+
+    window.downloadSubPDFDirect = (subId) => {
+      const sub = state.submissions.find(s => s.id === subId);
+      if (!sub) return;
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = 900;
+      tempCanvas.height = 560;
+      renderIDCardToCanvas(tempCanvas, sub, () => exportDossierPDF(tempCanvas, sub));
+    };
+
+    window.toggleClassActive = async (active) => {
+      await setDoc(pubDoc("class_settings", state.teacherClass), { active, updatedAt: new Date().toISOString() });
+    };
+    window.copyShareLink = () => {
+      const inp = document.getElementById("shareLinkInput");
+      inp.select();
+      navigator.clipboard.writeText(inp.value);
+    };
+    window.openStudentModal = (docId = "") => {
+      document.getElementById("editRosterDocId").value = docId;
+      if (docId) {
+        const item = state.roster.find(r => r.id === docId);
+        document.getElementById("modalFormTitle").textContent = "EDIT STUDENT";
+        document.getElementById("modalSeat").value = item.seat;
+        document.getElementById("modalEng").value = item.englishName || "";
+        document.getElementById("modalChi").value = item.chineseName || "";
+      } else {
+        document.getElementById("modalFormTitle").textContent = "ADD STUDENT";
+        document.getElementById("modalSeat").value = "";
+        document.getElementById("modalEng").value = "";
+        document.getElementById("modalChi").value = "";
+      }
+      document.getElementById("studentFormModal").classList.remove("hidden");
+    };
+    window.closeStudentModal = () => document.getElementById("studentFormModal").classList.add("hidden");
+
+    window.saveStudentRosterItem = async () => {
+      const docId = document.getElementById("editRosterDocId").value;
+      const seat = document.getElementById("modalSeat").value.trim();
+      const englishName = document.getElementById("modalEng").value.trim();
+      const chineseName = document.getElementById("modalChi").value.trim();
+      if (!seat) return alert("Seat Number is required.");
+
+      const data = { classId: state.teacherClass, seat, englishName, chineseName };
+      if (docId) await updateDoc(pubDoc("roster", docId), data);
+      else await addDoc(pubCol("roster"), data);
+      closeStudentModal();
+    };
+
+    window.openBulkModal = () => document.getElementById("bulkImportModal").classList.remove("hidden");
+    window.closeBulkModal = () => document.getElementById("bulkImportModal").classList.add("hidden");
+    window.processBulkImport = async () => {
+      const lines = document.getElementById("bulkTextArea").value.split("\n").map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        const [seat = "", englishName = "", chineseName = ""] = line.split(",").map(s => s.trim());
+        if (seat) await addDoc(pubCol("roster"), { classId: state.teacherClass, seat, englishName, chineseName });
+      }
+      document.getElementById("bulkTextArea").value = "";
+      closeBulkModal();
+    };
+
+    window.deleteRosterStudent = async (id) => {
+      if (confirm("Delete this student from the class roster?")) await deleteDoc(pubDoc("roster", id));
+    };
+    window.deleteSubmissionRecord = async (subId) => {
+      if (confirm("Delete this student's submitted card so they can apply again?")) await deleteDoc(pubDoc("submissions", subId));
+    };
+
+    window.openTeacherPreview = (subId) => {
+      const sub = state.submissions.find(s => s.id === subId);
+      if (!sub) return;
+      state.previewSubmission = sub;
+      document.getElementById("previewModalHeader").textContent = `SEAT #${sub.seat} • ${sub.answers.q1.toUpperCase()}`;
+      renderIDCardToCanvas(document.getElementById("teacherPreviewCanvas"), sub);
+      document.getElementById("teacherPreviewModal").classList.remove("hidden");
+    };
+    window.closePreviewModal = () => document.getElementById("teacherPreviewModal").classList.add("hidden");
+    window.downloadTeacherPreviewPNG = () => {
+      const link = document.createElement("a");
+      link.download = `Class${state.previewSubmission.classId}_Seat${state.previewSubmission.seat}.png`;
+      link.href = document.getElementById("teacherPreviewCanvas").toDataURL("image/png");
+      link.click();
+    };
+    window.downloadTeacherPreviewPDF = () => exportDossierPDF(document.getElementById("teacherPreviewCanvas"), state.previewSubmission);
+  </script>
+</body>
+</html>
