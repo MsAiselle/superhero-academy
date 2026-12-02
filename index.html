@@ -195,7 +195,7 @@
             <div>
               <span class="bg-pink-500/20 border border-pink-500/50 text-pink-300 text-xs font-bold px-3 py-0.5 rounded-full">CUSTOM HERO AVATAR GENERATOR</span>
               <h3 class="font-comic text-2xl text-white mt-1.5">YOUR CUTE SUPERHERO PORTRAIT / 專屬超級英雄造型</h3>
-              <p class="text-xs text-slate-400">Your superhero character automatically transforms as you pick your Name, Power, Outfit, Costume Color, Emblem, Home & Partner!</p>
+              
             </div>
             <span class="bg-amber-400/15 border border-amber-400/50 text-amber-300 px-3.5 py-1.5 rounded-xl text-xs font-extrabold">✨ Auto-Generated Hero</span>
           </div>
@@ -545,6 +545,23 @@
       collection, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+
+    // Universal Canvas roundRect polyfill for iPad / Safari / older tablet browsers
+    if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+        let r = Array.isArray(radii) ? radii[0] : (radii || 0);
+        if (w < 2 * r) r = w / 2;
+        if (h < 2 * r) r = h / 2;
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+        return this;
+      };
+    }
+
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDP103VibDR7uHlIXOk9IM-mRrRT4jlQ28",
       authDomain: "superhero-identity-card.firebaseapp.com",
@@ -647,8 +664,14 @@
       });
 
       onSnapshot(pubCol("submissions"), (snap) => {
-        state.submissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const cloudSubs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const cloudIds = new Set(cloudSubs.map(s => s.id));
+        const localOnly = state.submissions.filter(s => !cloudIds.has(s.id));
+        state.submissions = [...cloudSubs, ...localOnly];
+        saveLocalBackup();
         refreshUI();
+      }, (err) => {
+        console.warn("Submissions snapshot warning:", err.message);
       });
     });
 
@@ -891,7 +914,7 @@
       cardsGrid.innerHTML = classSubs.map(sub => `
         <div class="bg-[#0e1526] border border-emerald-500/40 rounded-2xl p-4 space-y-3">
           <div class="flex items-center gap-3">
-            <img src="${sub.portraitDataUrl}" class="w-16 h-16 rounded-xl border border-amber-400 object-cover bg-[#0b1120]" />
+            <img src="${sub.portraitDataUrl || getPortraitDataUrlFromSub(sub)}" class="w-16 h-16 rounded-xl border border-amber-400 object-cover bg-[#0b1120]" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
                 <span class="bg-amber-400 text-slate-950 text-[11px] font-extrabold px-2 py-0.5 rounded">#${sub.seat}</span>
@@ -1242,34 +1265,6 @@
       ctx.restore();
     }
 
-    // Main Half-Body ID Portrait (clean, cute, no unnecessary face lines or outer circle)
-    function drawHeroPortrait(canvas, answers, gender) {
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width, h = canvas.height;
-      const theme = COLOR_MAP[answers.q5] || COLOR_MAP.blue;
-
-      const wearCape = hasOutfitItem(answers.q4, "a cape");
-      const wearGloves = hasOutfitItem(answers.q4, "gloves");
-
-      ctx.clearRect(0, 0, w, h);
-
-      // 1. Clean ID-style gradient background
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-      bgGrad.addColorStop(0, theme.accent);
-      bgGrad.addColorStop(0.55, theme.primary);
-      bgGrad.addColorStop(1, theme.secondary);
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Soft subtle diagonal shine stripe
-      ctx.save();
-      ctx.fillStyle = "rgba(255,255,255,0.12)";
-      ctx.beginPath();
-      ctx.moveTo(0, 40); ctx.lineTo(140, 0); ctx.lineTo(210, 0); ctx.lineTo(0, 110);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
     function drawSuperheroHomeIllustration(ctx, homeType, x, y, w, h) {
       if (!homeType) return;
       ctx.save();
@@ -1458,6 +1453,34 @@
 
       ctx.restore();
     }
+
+    // Main Half-Body ID Portrait (clean, cute, no unnecessary face lines or outer circle)
+    function drawHeroPortrait(canvas, answers, gender) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const theme = COLOR_MAP[answers.q5] || COLOR_MAP.blue;
+
+      const wearCape = hasOutfitItem(answers.q4, "a cape");
+      const wearGloves = hasOutfitItem(answers.q4, "gloves");
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Clean ID-style gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, theme.accent);
+      bgGrad.addColorStop(0.55, theme.primary);
+      bgGrad.addColorStop(1, theme.secondary);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft subtle diagonal shine stripe
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.moveTo(0, 40); ctx.lineTo(140, 0); ctx.lineTo(210, 0); ctx.lineTo(0, 110);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
 
       // 2. Exact Superhero Home Illustration based on Q7 (Castle, Tree House, House in the Sky, or Secret Base)
       if (answers.q7) {
@@ -1707,37 +1730,49 @@
       }
       errBox.classList.add("hidden");
 
-      const portraitDataUrl = document.getElementById("portraitCanvas").toDataURL("image/png");
       const subId = `${state.studentClass}_${state.activeStudent.id}`;
-      const existing = await getDoc(pubDoc("submissions", subId));
-      if (existing.exists()) {
-        state.activeSubmission = { id: existing.id, ...existing.data() };
+      const existingSub = state.submissions.find(s => s.id === subId);
+      if (existingSub) {
+        state.activeSubmission = existingSub;
         document.getElementById("duplicateNoticeBanner").classList.remove("hidden");
         refreshUI();
         return;
       }
 
+      // 1. Render portrait synchronously and capture PNG data URL immediately (0ms delay)
+      updatePortraitCanvas();
+      const portraitCanvas = document.getElementById("portraitCanvas");
+      const portraitDataUrl = portraitCanvas ? portraitCanvas.toDataURL("image/png") : "";
+
       const payload = {
-        classId: state.studentClass,
-        rosterId: state.activeStudent.id,
-        seat: state.activeStudent.seat,
-        englishName: state.activeStudent.enteredEng || "",
-        chineseName: state.activeStudent.enteredChi || "",
-        gender: state.activeStudent.gender,
+        classId: String(state.studentClass),
+        rosterId: String(state.activeStudent.id),
+        seat: String(state.activeStudent.seat),
+        englishName: String(state.activeStudent.enteredEng || state.activeStudent.englishName || ""),
+        chineseName: String(state.activeStudent.enteredChi || state.activeStudent.chineseName || ""),
+        gender: String(state.activeStudent.gender || "Boy"),
         answers,
         portraitDataUrl,
         createdAt: new Date().toISOString()
       };
 
+      // 2. Immediately update local state, show the ID Card, and render picture + all details synchronously
+      const record = { id: subId, ...payload };
       state.submissions = state.submissions.filter(s => s.id !== subId);
-      state.submissions.push({ id: subId, ...payload });
-      state.activeSubmission = { id: subId, ...payload };
+      state.submissions.push(record);
+      state.activeSubmission = record;
       saveLocalBackup();
+      broadcastSync("submissions_updated");
       refreshUI();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      // 3. Immediately write to Firebase Firestore so Teacher Dashboard updates live across all devices
       try {
-        await withTimeout(setDoc(pubDoc("submissions", subId), payload), 4000);
+        await authReadyPromise;
+        await setDoc(pubDoc("submissions", subId), payload);
       } catch (err) {
-        console.warn("Submission saved locally:", err.message);
+        console.error("Firebase submission write error:", err);
+        document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Cloud Write Error: ${err.code || err.message}`;
       }
     };
 
@@ -1758,11 +1793,28 @@
       return lines;
     }
 
-    function renderIDCardToCanvas(canvas, sub, onReady = null) {
-      const ctx = canvas.getContext("2d");
-      const theme = COLOR_MAP[sub.answers.q5] || COLOR_MAP.blue;
-      const outfitStr = formatOutfitList(sub.answers.q4);
+    function getPortraitDataUrlFromSub(sub) {
+      const c = document.createElement("canvas");
+      c.width = 320;
+      c.height = 320;
+      drawHeroPortrait(c, sub.answers || {}, sub.gender || "Boy");
+      return c.toDataURL("image/png");
+    }
 
+    function renderIDCardToCanvas(canvas, sub, onReady = null) {
+      if (!canvas || !sub) return;
+      const ctx = canvas.getContext("2d");
+      const ans = sub.answers || {};
+      const colorKey = String(ans.q5 || "blue").toLowerCase();
+      const theme = COLOR_MAP[colorKey] || COLOR_MAP.blue;
+      const outfitStr = formatOutfitList(ans.q4) || "hero suit";
+      const heroTitle = String(ans.q1 || "SUPERHERO").toUpperCase();
+      const classId = String(sub.classId || "701");
+      const seat = String(sub.seat || "01");
+      const gender = String(sub.gender || "Boy");
+      const fullName = `${sub.englishName || ""} ${sub.chineseName || ""}`.trim() || "Cadet";
+
+      ctx.save();
       ctx.fillStyle = "#0b1120";
       ctx.fillRect(0, 0, 900, 560);
 
@@ -1770,10 +1822,10 @@
       ctx.fillStyle = theme.primary;
       ctx.fillRect(18, 18, 864, 96);
       ctx.fillStyle = theme.text;
-      ctx.font = "900 42px Bangers, sans-serif";
+      ctx.font = "900 42px Bangers, Impact, sans-serif";
       ctx.fillText("SUPERHERO ACADEMY • OFFICIAL IDENTITY CARD", 40, 74);
-      ctx.font = "bold 20px Plus Jakarta Sans, sans-serif";
-      ctx.fillText(`CLASS ${sub.classId}  |  SEAT #${sub.seat}  |  ${sub.gender.toUpperCase()}`, 40, 102);
+      ctx.font = "bold 20px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(`CLASS ${classId}  |  SEAT #${seat}  |  ${gender.toUpperCase()}`, 40, 102);
 
       // Card Body Panel
       ctx.fillStyle = "#131b2e";
@@ -1789,7 +1841,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Subtle glowing radial backdrop inside full-body box
       const halo = ctx.createRadialGradient(767, 325, 12, 767, 325, 140);
       halo.addColorStop(0, theme.primary + "66");
       halo.addColorStop(1, "rgba(11, 17, 32, 0)");
@@ -1798,47 +1849,44 @@
       ctx.roundRect(664, 146, 206, 378, 16);
       ctx.fill();
 
-      // Draw exact Superhero Home illustration at top-left of full-body box
-      if (sub.answers.q7) {
+      if (ans.q7) {
         ctx.save();
         ctx.globalAlpha = 0.88;
-        drawSuperheroHomeIllustration(ctx, sub.answers.q7, 672, 152, 82, 70);
+        drawSuperheroHomeIllustration(ctx, ans.q7, 672, 152, 82, 70);
         ctx.restore();
       }
 
-      // Draw Full-Body Hero Outfit from head to boots!
-      drawFullBodyHero(ctx, 767, 166, 0.96, sub.answers, sub.gender);
+      drawFullBodyHero(ctx, 767, 166, 0.96, ans, gender);
 
-      // Label under full-body outfit
       ctx.fillStyle = theme.primary;
       ctx.beginPath();
       ctx.roundRect(682, 492, 170, 26, 8);
       ctx.fill();
       ctx.fillStyle = theme.text;
-      ctx.font = "800 12px Plus Jakarta Sans, sans-serif";
+      ctx.font = "800 12px 'Plus Jakarta Sans', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("FULL HERO OUTFIT", 767, 509);
       ctx.textAlign = "left";
       ctx.restore();
 
-      // CENTER: Superhero Title & Cadet Info (wrapped cleanly within x=306..648)
+      // CENTER: Superhero Title & Cadet Info
       ctx.fillStyle = "#facc15";
-      ctx.font = "900 40px Bangers, sans-serif";
-      ctx.fillText(sub.answers.q1.toUpperCase(), 306, 180);
+      ctx.font = "900 40px Bangers, Impact, sans-serif";
+      ctx.fillText(heroTitle, 306, 180);
 
-      ctx.font = "bold 18px Plus Jakarta Sans, sans-serif";
+      ctx.font = "bold 18px 'Plus Jakarta Sans', sans-serif";
       ctx.fillStyle = "#94a3b8";
-      ctx.fillText(`Cadet: ${sub.englishName} ${sub.chineseName}`, 306, 210);
+      ctx.fillText(`Cadet: ${fullName}`, 306, 210);
 
       const rawItems = [
-        `⚡ Power: Can ${sub.answers.q2}`,
-        `🚫 Weakness: Can't ${sub.answers.q3}`,
-        `🦸 Suit: ${sub.answers.q5.toUpperCase()} (${sub.answers.q6})`,
+        `⚡ Power: Can ${ans.q2 || "-"}`,
+        `🚫 Weakness: Can't ${ans.q3 || "-"}`,
+        `🦸 Suit: ${colorKey.toUpperCase()} (${ans.q6 || "star"})`,
         `🧥 Gear: ${outfitStr}`,
-        `🏰 Base: ${sub.answers.q7} • ${sub.answers.q8}`,
-        `🌍 Mission: ${sub.answers.q9} & ${sub.answers.q10}`
+        `🏰 Base: ${ans.q7 || "-"} • ${ans.q8 || "-"}`,
+        `🌍 Mission: ${ans.q9 || "-"} & ${ans.q10 || "-"}`
       ];
-      ctx.font = "bold 16px Plus Jakarta Sans, sans-serif";
+      ctx.font = "bold 16px 'Plus Jakarta Sans', sans-serif";
       ctx.fillStyle = "#f8fafc";
       let curY = 248;
       rawItems.forEach((item) => {
@@ -1858,7 +1906,7 @@
         { key: "boots", label: "BOOTS" }
       ];
       gearItems.forEach((g, idx) => {
-        const active = hasOutfitItem(sub.answers.q4, g.key);
+        const active = hasOutfitItem(ans.q4, g.key);
         const bx = 42 + idx * 64;
         const by = 432;
         ctx.fillStyle = active ? "#10b981" : "#1e293b";
@@ -1866,55 +1914,68 @@
         ctx.roundRect(bx, by, 58, 28, 7);
         ctx.fill();
         ctx.fillStyle = active ? "#052e16" : "#64748b";
-        ctx.font = "800 11px Plus Jakarta Sans, sans-serif";
+        ctx.font = "800 11px 'Plus Jakarta Sans', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText((active ? "✓ " : "") + g.label, bx + 29, by + 18);
       });
       ctx.textAlign = "left";
 
-      // LEFT SIDE: Main Half-Body ID Photo Frame (just like an official ID)
-      const img = new Image();
-      img.onload = () => {
-        ctx.fillStyle = "#0b1120";
-        ctx.fillRect(38, 148, 256, 268);
-        ctx.drawImage(img, 42, 152, 248, 248);
+      // LEFT SIDE: Main Half-Body ID Photo Frame (drawn synchronously!)
+      const offPortrait = document.createElement("canvas");
+      offPortrait.width = 320;
+      offPortrait.height = 320;
+      drawHeroPortrait(offPortrait, ans, gender);
 
-        // Official ID Photo bottom strip
-        ctx.fillStyle = "#facc15";
-        ctx.fillRect(42, 396, 248, 20);
-        ctx.fillStyle = "#0f172a";
-        ctx.font = "800 12px Plus Jakarta Sans, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`OFFICIAL HERO ID • #${sub.seat}`, 166, 410);
-        ctx.textAlign = "left";
+      ctx.fillStyle = "#0b1120";
+      ctx.fillRect(38, 148, 256, 268);
+      ctx.drawImage(offPortrait, 42, 152, 248, 248);
 
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(42, 152, 248, 264);
-        if (onReady) onReady();
-      };
-      img.src = sub.portraitDataUrl;
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(42, 396, 248, 20);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 12px 'Plus Jakarta Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`OFFICIAL HERO ID • #${seat}`, 166, 410);
+      ctx.textAlign = "left";
+
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(42, 152, 248, 264);
+      ctx.restore();
+
+      if (onReady) onReady();
     }
 
     function renderResultView(sub) {
+      if (!sub || !sub.answers) return;
       const outfitText = formatOutfitList(sub.answers.q4);
-      document.getElementById("resHeroTitle").textContent = sub.answers.q1.toUpperCase();
-      document.getElementById("resHeroBio").textContent = `${sub.englishName} (${sub.chineseName}) is ${sub.answers.q1}, wearing a ${sub.answers.q5} costume with ${outfitText} and ${sub.answers.q6}.`;
-      renderIDCardToCanvas(document.getElementById("idCardCanvas"), sub);
-      const fbCanvas = document.getElementById("studentFullBodyCanvas");
-      if (fbCanvas) {
-        const fctx = fbCanvas.getContext("2d");
-        const theme = COLOR_MAP[sub.answers.q5] || COLOR_MAP.blue;
-        fctx.clearRect(0, 0, fbCanvas.width, fbCanvas.height);
-        const grad = fctx.createLinearGradient(0, 0, 0, fbCanvas.height);
-        grad.addColorStop(0, theme.accent + "44");
-        grad.addColorStop(1, "#0b1120");
-        fctx.fillStyle = grad;
-        fctx.fillRect(0, 0, fbCanvas.width, fbCanvas.height);
-        if (sub.answers.q7) {
-          drawSuperheroHomeIllustration(fctx, sub.answers.q7, 10, 8, 86, 74);
+      document.getElementById("resHeroTitle").textContent = String(sub.answers.q1 || "SUPERHERO").toUpperCase();
+      document.getElementById("resHeroBio").textContent = `${sub.englishName || ""} (${sub.chineseName || ""}) is ${sub.answers.q1}, wearing a ${sub.answers.q5} costume with ${outfitText} and ${sub.answers.q6}.`;
+
+      const drawResultCanvases = () => {
+        const idCanvas = document.getElementById("idCardCanvas");
+        if (idCanvas) renderIDCardToCanvas(idCanvas, sub);
+
+        const fbCanvas = document.getElementById("studentFullBodyCanvas");
+        if (fbCanvas) {
+          const fctx = fbCanvas.getContext("2d");
+          const theme = COLOR_MAP[String(sub.answers.q5 || "blue").toLowerCase()] || COLOR_MAP.blue;
+          fctx.clearRect(0, 0, fbCanvas.width, fbCanvas.height);
+          const grad = fctx.createLinearGradient(0, 0, 0, fbCanvas.height);
+          grad.addColorStop(0, theme.accent + "44");
+          grad.addColorStop(1, "#0b1120");
+          fctx.fillStyle = grad;
+          fctx.fillRect(0, 0, fbCanvas.width, fbCanvas.height);
+          if (sub.answers.q7) {
+            drawSuperheroHomeIllustration(fctx, sub.answers.q7, 10, 8, 86, 74);
+          }
+          drawFullBodyHero(fctx, 110, 26, 0.9, sub.answers, sub.gender || "Boy");
         }
-        drawFullBodyHero(fctx, 110, 26, 0.9, sub.answers, sub.gender);
+      };
+
+      drawResultCanvases();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(drawResultCanvases).catch(() => {});
       }
 
       document.getElementById("speakingSentencesList").innerHTML = QUESTIONS.map(q => `
@@ -1964,6 +2025,25 @@
     };
 
     // LocalStorage backup sync so teacher & same-browser tests work even if Firebase Auth/Rules block writes
+    const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("superhero_academy_sync") : null;
+    function broadcastSync(type) {
+      if (syncChannel) {
+        try { syncChannel.postMessage({ type, ts: Date.now() }); } catch (e) {}
+      }
+    }
+    if (syncChannel) {
+      syncChannel.onmessage = () => {
+        loadLocalBackup(true);
+        refreshUI();
+      };
+    }
+    window.addEventListener("storage", (e) => {
+      if (e.key && e.key.startsWith("sh_")) {
+        loadLocalBackup(true);
+        refreshUI();
+      }
+    });
+
     function saveLocalBackup() {
       try {
         localStorage.setItem("sh_class_settings", JSON.stringify(state.classSettings));
@@ -1971,14 +2051,14 @@
         localStorage.setItem("sh_submissions", JSON.stringify(state.submissions));
       } catch (e) {}
     }
-    function loadLocalBackup() {
+    function loadLocalBackup(force = false) {
       try {
         const cs = JSON.parse(localStorage.getItem("sh_class_settings") || "null");
         const r = JSON.parse(localStorage.getItem("sh_roster") || "null");
         const s = JSON.parse(localStorage.getItem("sh_submissions") || "null");
         if (cs) state.classSettings = { ...state.classSettings, ...cs };
-        if (Array.isArray(r) && state.roster.length === 0) state.roster = r;
-        if (Array.isArray(s) && state.submissions.length === 0) state.submissions = s;
+        if (Array.isArray(r) && (force || state.roster.length === 0)) state.roster = r;
+        if (Array.isArray(s) && (force || state.submissions.length === 0)) state.submissions = s;
       } catch (e) {}
     }
 
@@ -1992,6 +2072,7 @@
     window.toggleClassActive = async (active) => {
       state.classSettings[state.teacherClass] = active;
       saveLocalBackup();
+      broadcastSync("class_settings");
       refreshUI();
       try {
         await withTimeout(authReadyPromise, 3000);
@@ -2056,6 +2137,7 @@
         state.roster.push({ id: tempId, ...data });
       }
       saveLocalBackup();
+      broadcastSync("roster_updated");
       refreshUI();
       closeStudentModal();
 
@@ -2146,6 +2228,7 @@
       if (!confirm("Delete this student's submitted card so they can apply again?")) return;
       state.submissions = state.submissions.filter(s => s.id !== subId);
       saveLocalBackup();
+      broadcastSync("submissions_updated");
       refreshUI();
       try {
         await withTimeout(authReadyPromise, 3000);
