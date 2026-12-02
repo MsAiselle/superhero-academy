@@ -635,10 +635,13 @@
     const pubCol = (name) => collection(db, "artifacts", APP_ID, "public", "data", name);
     const pubDoc = (name, id) => doc(db, "artifacts", APP_ID, "public", "data", name, id);
 
-    signInAnonymously(auth).catch(err => {
-      document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> DB Error`;
-      console.error(err);
-    });
+    let firebaseReady = false;
+    let authReadyPromise = signInAnonymously(auth)
+      .then(() => { firebaseReady = true; })
+      .catch(err => {
+        console.error("Firebase Auth Error:", err);
+        document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Mode (Enable Anonymous Auth in Firebase)`;
+      });
 
     onAuthStateChanged(auth, (user) => {
       if (!user) return;
@@ -657,7 +660,10 @@
 
       onSnapshot(pubCol("roster"), (snap) => {
         state.roster = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        saveLocalBackup();
         refreshUI();
+      }, (err) => {
+        console.error("Roster listener error:", err);
       });
 
       onSnapshot(pubCol("submissions"), (snap) => {
@@ -956,12 +962,16 @@
 
     // STRICT STUDENT VERIFICATION:
     // Seat Number MUST match English Name OR Seat Number MUST match Chinese Name OR Seat Number MUST match BOTH English & Chinese Name
-    window.verifyStudentAndStart = () => {
+    window.verifyStudentAndStart = async () => {
       const seat = document.getElementById("stuSeatInput").value.trim();
       const engInput = document.getElementById("stuEngInput").value.trim();
       const chiInput = document.getElementById("stuChiInput").value.trim();
       const genderEl = document.querySelector('input[name="stuGender"]:checked');
       const errBox = document.getElementById("loginErrorBox");
+
+      // Always reset any active state before verifying
+      state.activeStudent = null;
+      state.activeSubmission = null;
 
       if (!seat || (!engInput && !chiInput) || !genderEl) {
         errBox.textContent = "Please enter your Seat Number, at least one Name (English or Chinese), and select Boy or Girl.";
@@ -969,28 +979,37 @@
         return;
       }
 
-      const normSeat = seat.replace(/^0+/, "");
-      const classRoster = state.roster.filter(r => r.classId === state.studentClass);
+      await authReadyPromise;
+
+      const normSeat = seat.replace(/^0+/, "") || "0";
+      const classRoster = state.roster.filter(r => String(r.classId) === String(state.studentClass));
+
+      if (classRoster.length === 0) {
+        errBox.textContent = `Class ${state.studentClass} has no students on the roster yet. Please ask your teacher to add the class roster first.`;
+        errBox.classList.remove("hidden");
+        return;
+      }
 
       const matched = classRoster.find(r => {
-        const rosterSeatNorm = String(r.seat || "").trim().replace(/^0+/, "");
-        const seatMatches = normSeat !== "" && rosterSeatNorm === normSeat;
-        if (!seatMatches) return false;
+        const rawRosterSeat = String(r.seat || "").trim();
+        if (!rawRosterSeat) return false;
+        const rosterSeatNorm = rawRosterSeat.replace(/^0+/, "") || "0";
+        if (rosterSeatNorm !== normSeat) return false;
 
         const rEng = String(r.englishName || "").trim().toLowerCase();
         const rChi = String(r.chineseName || "").trim();
         const uEng = engInput.toLowerCase();
         const uChi = chiInput;
 
-        // Case 1: Both English and Chinese names entered -> BOTH must match that seat's record
+        // If BOTH English and Chinese names are provided -> BOTH must match this exact seat's record
         if (uEng && uChi) {
           return rEng !== "" && rChi !== "" && rEng === uEng && rChi === uChi;
         }
-        // Case 2: Only English name entered -> Seat + English name must match
+        // If ONLY English name is provided -> Seat + English name must match
         if (uEng && !uChi) {
           return rEng !== "" && rEng === uEng;
         }
-        // Case 3: Only Chinese name entered -> Seat + Chinese name must match
+        // If ONLY Chinese name is provided -> Seat + Chinese name must match
         if (!uEng && uChi) {
           return rChi !== "" && rChi === uChi;
         }
@@ -998,7 +1017,7 @@
       });
 
       if (!matched) {
-        errBox.textContent = `Verification failed for Class ${state.studentClass}. Your Seat Number must match your registered English Name, Chinese Name, or both.`;
+        errBox.textContent = `Access Denied for Class ${state.studentClass}: Seat #${seat} does not match the registered name on the roster.`;
         errBox.classList.remove("hidden");
         return;
       }
@@ -1295,8 +1314,38 @@
       renderIDCardToCanvas(tempCanvas, sub, () => exportDossierPDF(tempCanvas, sub));
     };
 
+    // LocalStorage backup sync so teacher & same-browser tests work even if Firebase Auth/Rules block writes
+    function saveLocalBackup() {
+      try {
+        localStorage.setItem("sh_class_settings", JSON.stringify(state.classSettings));
+        localStorage.setItem("sh_roster", JSON.stringify(state.roster));
+        localStorage.setItem("sh_submissions", JSON.stringify(state.submissions));
+      } catch (e) {}
+    }
+    function loadLocalBackup() {
+      try {
+        const cs = JSON.parse(localStorage.getItem("sh_class_settings") || "null");
+        const r = JSON.parse(localStorage.getItem("sh_roster") || "null");
+        const s = JSON.parse(localStorage.getItem("sh_submissions") || "null");
+        if (cs) state.classSettings = { ...state.classSettings, ...cs };
+        if (Array.isArray(r) && state.roster.length === 0) state.roster = r;
+        if (Array.isArray(s) && state.submissions.length === 0) state.submissions = s;
+      } catch (e) {}
+    }
+    loadLocalBackup();
+    refreshUI();
+
     window.toggleClassActive = async (active) => {
-      await setDoc(pubDoc("class_settings", state.teacherClass), { active, updatedAt: new Date().toISOString() });
+      state.classSettings[state.teacherClass] = active;
+      saveLocalBackup();
+      refreshUI();
+      try {
+        await authReadyPromise;
+        await setDoc(pubDoc("class_settings", state.teacherClass), { active, updatedAt: new Date().toISOString() });
+      } catch (err) {
+        console.error("Failed to sync class active state:", err);
+        alert("Cloud sync warning: " + err.message);
+      }
     };
     window.copyShareLink = () => {
       const inp = document.getElementById("shareLinkInput");
@@ -1327,27 +1376,77 @@
       const englishName = document.getElementById("modalEng").value.trim();
       const chineseName = document.getElementById("modalChi").value.trim();
       if (!seat) return alert("Seat Number is required.");
+      if (!englishName && !chineseName) return alert("Please enter at least an English Name or a Chinese Name.");
 
       const data = { classId: state.teacherClass, seat, englishName, chineseName };
-      if (docId) await updateDoc(pubDoc("roster", docId), data);
-      else await addDoc(pubCol("roster"), data);
-      closeStudentModal();
+      try {
+        await authReadyPromise;
+        if (docId) {
+          await updateDoc(pubDoc("roster", docId), data);
+          const idx = state.roster.findIndex(r => r.id === docId);
+          if (idx > -1) state.roster[idx] = { id: docId, ...data };
+        } else {
+          const ref = await addDoc(pubCol("roster"), data);
+          if (!state.roster.some(r => r.id === ref.id)) {
+            state.roster.push({ id: ref.id, ...data });
+          }
+        }
+        saveLocalBackup();
+        refreshUI();
+        closeStudentModal();
+      } catch (err) {
+        console.error("Save student failed:", err);
+        alert("Could not save to cloud database: " + err.message + "\n\nCheck Firebase Console -> Authentication (enable Anonymous sign-in) and Firestore Rules.");
+      }
     };
 
     window.openBulkModal = () => document.getElementById("bulkImportModal").classList.remove("hidden");
     window.closeBulkModal = () => document.getElementById("bulkImportModal").classList.add("hidden");
     window.processBulkImport = async () => {
-      const lines = document.getElementById("bulkTextArea").value.split("\n").map(l => l.trim()).filter(Boolean);
-      for (const line of lines) {
-        const [seat = "", englishName = "", chineseName = ""] = line.split(",").map(s => s.trim());
-        if (seat) await addDoc(pubCol("roster"), { classId: state.teacherClass, seat, englishName, chineseName });
+      const raw = document.getElementById("bulkTextArea").value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) return alert("Please paste at least one student line.");
+
+      try {
+        await authReadyPromise;
+        let addedCount = 0;
+        for (const line of lines) {
+          // Support comma, Chinese comma, or tab separated
+          const parts = line.split(/[,，\t]/).map(s => s.trim());
+          const seat = parts[0] || "";
+          const englishName = parts[1] || "";
+          const chineseName = parts[2] || "";
+          if (seat && (englishName || chineseName)) {
+            const data = { classId: state.teacherClass, seat, englishName, chineseName };
+            const ref = await addDoc(pubCol("roster"), data);
+            if (!state.roster.some(r => r.id === ref.id)) {
+              state.roster.push({ id: ref.id, ...data });
+            }
+            addedCount++;
+          }
+        }
+        saveLocalBackup();
+        refreshUI();
+        document.getElementById("bulkTextArea").value = "";
+        closeBulkModal();
+        alert(`Imported ${addedCount} students into Class ${state.teacherClass}!`);
+      } catch (err) {
+        console.error("Bulk import failed:", err);
+        alert("Bulk import failed: " + err.message + "\n\nCheck Firebase Console -> Authentication (enable Anonymous sign-in) and Firestore Rules.");
       }
-      document.getElementById("bulkTextArea").value = "";
-      closeBulkModal();
     };
 
     window.deleteRosterStudent = async (id) => {
-      if (confirm("Delete this student from the class roster?")) await deleteDoc(pubDoc("roster", id));
+      if (!confirm("Delete this student from the class roster?")) return;
+      try {
+        await authReadyPromise;
+        await deleteDoc(pubDoc("roster", id));
+        state.roster = state.roster.filter(r => r.id !== id);
+        saveLocalBackup();
+        refreshUI();
+      } catch (err) {
+        alert("Delete failed: " + err.message);
+      }
     };
     window.deleteSubmissionRecord = async (subId) => {
       if (confirm("Delete this student's submitted card so they can apply again?")) await deleteDoc(pubDoc("submissions", subId));
