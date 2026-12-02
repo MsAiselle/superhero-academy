@@ -570,7 +570,7 @@
       { id: "q1", num: "01", titleEn: "Your Superhero Name", titleZh: "你的超級英雄名字", promptEn: "What is your superhero name?", promptZh: "你的超級英雄名字是什麼？", prefix: "My superhero name is", suffix: ".", options: ["Captain Flash", "Moon Hero", "Super Star", "Ice Hero"] },
       { id: "q2", num: "02", titleEn: "Your Superpower", titleZh: "你的超能力", promptEn: "Imagine you are a superhero. What can you do?", promptZh: "想像你是一位超級英雄。你會什麼超能力？", prefix: "I can", suffix: ".", options: ["fly", "lift heavy things", "run very fast", "become invisible"] },
       { id: "q3", num: "03", titleEn: "Your Missing Power", titleZh: "你沒有的超能力", promptEn: "What can't you do?", promptZh: "你不會什麼超能力？", prefix: "I can't", suffix: ".", options: ["swim", "fly", "jump high", "talk to animals"] },
-      { id: "q4", num: "04", titleEn: "Your Superhero Outfit", titleZh: "你的超級英雄服裝", promptEn: "What do you want to wear?", promptZh: "你想穿戴什麼？", prefix: "I want to wear", suffix: ".", options: ["a cape", "a mask", "boots", "gloves"] },
+      { id: "q4", num: "04", titleEn: "Your Superhero Outfit (Multi-Select)", titleZh: "你的超級英雄服裝（可複選）", promptEn: "What do you want to wear? (Choose 1 or more)", promptZh: "你想穿戴什麼？（可選一項或多項）", prefix: "I want to wear", suffix: ".", multi: true, options: ["a cape", "a mask", "boots", "gloves"] },
       { id: "q5", num: "05", titleEn: "Your Superhero Color", titleZh: "你的超級英雄代表色", promptEn: "What color do you want your superhero costume to be?", promptZh: "你希望你的超級英雄服裝是什麼顏色？", prefix: "I want a", suffix: "costume.", options: ["red", "blue", "yellow", "green", "purple", "pink", "black", "orange"] },
       { id: "q6", num: "06", titleEn: "Your Superhero Symbol", titleZh: "你的超級英雄標誌", promptEn: "What symbol do you want on your costume?", promptZh: "你想在服裝上放什麼標誌？", prefix: "I want", suffix: "on my costume.", options: ["a star", "a lightning bolt", "a heart", "a moon"] },
       { id: "q7", num: "07", titleEn: "Your Superhero Home", titleZh: "你的超級英雄住所", promptEn: "Where do you want to live?", promptZh: "你想住在哪裡？", prefix: "I want to live in", suffix: ".", options: ["a tree house", "a castle", "a secret base", "a house in the sky"] },
@@ -673,9 +673,10 @@
             <div class="grid grid-cols-2 gap-2">
               ${q.options.map(opt => `
                 <label class="cursor-pointer">
-                  <input type="radio" name="${q.id}" value="${opt}" onchange="onAnswerChanged()" class="sr-only option-radio" />
-                  <div class="bg-[#0b1120] border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-200 hover:border-slate-500 transition">
-                    ${opt}
+                  <input type="${q.multi ? "checkbox" : "radio"}" name="${q.id}" value="${opt}" onchange="onAnswerChanged()" class="sr-only option-radio" />
+                  <div class="bg-[#0b1120] border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-200 hover:border-slate-500 transition flex items-center justify-between">
+                    <span>${opt}</span>
+                    ${q.multi ? '<span class="text-[10px] opacity-60">✓</span>' : ''}
                   </div>
                 </label>
               `).join("")}
@@ -1028,14 +1029,36 @@
       refreshUI();
     };
 
+    function formatOutfitList(val) {
+      const arr = Array.isArray(val) ? val : (val ? [val] : []);
+      if (arr.length === 0) return "";
+      if (arr.length === 1) return arr[0];
+      if (arr.length === 2) return `${arr[0]} and ${arr[1]}`;
+      return `${arr.slice(0, -1).join(", ")}, and ${arr[arr.length - 1]}`;
+    }
+
+    function hasOutfitItem(q4Val, item) {
+      if (!q4Val) return false;
+      if (Array.isArray(q4Val)) return q4Val.includes(item);
+      return String(q4Val).includes(item);
+    }
+
+    function formatAnswerText(q, val) {
+      if (!val || (Array.isArray(val) && val.length === 0)) return "_____";
+      if (q.id === "q4") return formatOutfitList(val);
+      return Array.isArray(val) ? val.join(", ") : val;
+    }
     window.onAnswerChanged = () => {
+      const ans = getCurrentAnswers();
       let count = 0;
       QUESTIONS.forEach(q => {
-        const sel = document.querySelector(`input[name="${q.id}"]:checked`);
+        const val = ans[q.id];
         const prev = document.getElementById(`preview_${q.id}`);
-        if (sel) {
+        if (val && (!Array.isArray(val) || val.length > 0)) {
           count++;
-          prev.textContent = `${q.prefix} ${sel.value} ${q.suffix}`;
+          prev.textContent = `${q.prefix} ${formatAnswerText(q, val)} ${q.suffix}`;
+        } else {
+          prev.textContent = `${q.prefix} _____ ${q.suffix}`;
         }
       });
       document.getElementById("quizProgressText").textContent = `${count} / 10 Answered`;
@@ -1045,8 +1068,13 @@
     function getCurrentAnswers() {
       const ans = {};
       QUESTIONS.forEach(q => {
-        const sel = document.querySelector(`input[name="${q.id}"]:checked`);
-        if (sel) ans[q.id] = sel.value;
+        if (q.multi) {
+          const checked = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`)).map(el => el.value);
+          if (checked.length > 0) ans[q.id] = checked;
+        } else {
+          const sel = document.querySelector(`input[name="${q.id}"]:checked`);
+          if (sel) ans[q.id] = sel.value;
+        }
       });
       return ans;
     }
@@ -1102,139 +1130,243 @@
       ctx.restore();
     }
 
+    function drawCleanChibiHead(ctx, cx, cy, scale, answers, gender, theme) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      const isGirl = gender === "Girl";
+      const wearMask = hasOutfitItem(answers.q4, "a mask");
+
+      // 1. Back hair for Girl (cute twin pigtails behind head)
+      if (isGirl) {
+        ctx.fillStyle = "#27272a";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(-64, -4, 22, 0, Math.PI * 2);
+        ctx.arc(64, -4, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute hair ties matching costume accent
+        ctx.fillStyle = theme.accent;
+        ctx.beginPath();
+        ctx.arc(-50, -10, 7.5, 0, Math.PI * 2);
+        ctx.arc(50, -10, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 2. Cute ears
+      ctx.fillStyle = "#fed7aa";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-58, 6, 11, 0, Math.PI * 2);
+      ctx.arc(58, 6, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 3. Smooth Chibi Face (NO inner forehead line!)
+      ctx.fillStyle = "#ffedd5";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4. Clean smooth hair top & bangs (filled cleanly without jagged lines across face)
+      ctx.fillStyle = "#27272a";
+      ctx.beginPath();
+      ctx.arc(0, -6, 59, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.quadraticCurveTo(36, -24, 18, -14);
+      ctx.quadraticCurveTo(0, -26, -18, -14);
+      ctx.quadraticCurveTo(-36, -24, -59, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 5. Optional Domino Superhero Mask (when "a mask" is selected)
+      if (wearMask) {
+        ctx.fillStyle = theme.secondary;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-52, -12);
+        ctx.quadraticCurveTo(0, -4, 52, -12);
+        ctx.lineTo(48, 14);
+        ctx.quadraticCurveTo(0, 8, -48, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 6. Soft rosy cheeks
+      ctx.fillStyle = "rgba(244, 63, 94, 0.32)";
+      ctx.beginPath();
+      ctx.ellipse(-34, 16, 9, 5.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(34, 16, 9, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 7. Big expressive cute anime eyes
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.ellipse(-22, 2, 8, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(22, 2, 8, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // White eye sparkles
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-25, -2, 3.2, 0, Math.PI * 2);
+      ctx.arc(19, -2, 3.2, 0, Math.PI * 2);
+      ctx.arc(-19, 5, 1.6, 0, Math.PI * 2);
+      ctx.arc(25, 5, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute eyelashes for Girl
+      if (isGirl) {
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-30, -3); ctx.lineTo(-35, -7);
+        ctx.moveTo(30, -3); ctx.lineTo(35, -7);
+        ctx.stroke();
+      }
+
+      // 8. Happy confident smile
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 18, 13, 0.14 * Math.PI, 0.86 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Main Half-Body ID Portrait (clean, cute, no unnecessary face lines or outer circle)
     function drawHeroPortrait(canvas, answers, gender) {
       const ctx = canvas.getContext("2d");
       const w = canvas.width, h = canvas.height;
       const theme = COLOR_MAP[answers.q5] || COLOR_MAP.blue;
 
+      const wearCape = hasOutfitItem(answers.q4, "a cape");
+      const wearGloves = hasOutfitItem(answers.q4, "gloves");
+
       ctx.clearRect(0, 0, w, h);
 
-      // 1. Vibrant comic sunburst & gradient sky background
-      const bgGrad = ctx.createRadialGradient(w / 2, h * 0.42, 18, w / 2, h / 2, w * 0.72);
+      // 1. Clean ID-style gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
       bgGrad.addColorStop(0, theme.accent);
       bgGrad.addColorStop(0.55, theme.primary);
       bgGrad.addColorStop(1, theme.secondary);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle comic sunburst rays
+      // Soft subtle diagonal shine stripe
       ctx.save();
-      ctx.translate(w / 2, h * 0.45);
       ctx.fillStyle = "rgba(255,255,255,0.12)";
-      for (let i = 0; i < 12; i++) {
-        ctx.rotate((Math.PI * 2) / 12);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(-18, -240);
-        ctx.lineTo(18, -240);
-        ctx.closePath();
-        ctx.fill();
-      }
+      ctx.beginPath();
+      ctx.moveTo(0, 40); ctx.lineTo(140, 0); ctx.lineTo(210, 0); ctx.lineTo(0, 110);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
 
-      // Halftone dots corner accents
-      ctx.fillStyle = "rgba(255,255,255,0.18)";
-      for (let rx = 20; rx <= 80; rx += 16) {
-        for (let ry = 20; ry <= 70; ry += 16) {
-          ctx.beginPath();
-          ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 2. Background scenery detail based on Q7 (Superhero Home)
+      // 2. Background scenery accent based on Q7 (Home)
       ctx.save();
       if (answers.q7 === "a house in the sky") {
-        ctx.fillStyle = "rgba(255,255,255,0.75)";
-        [[58, 72, 20], [76, 68, 24], [94, 74, 18], [238, 62, 18], [256, 58, 22], [272, 64, 16]].forEach(([cx, cy, cr]) => {
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        [[52, 58, 18], [68, 54, 21], [84, 58, 16], [244, 52, 16], [260, 48, 20], [275, 53, 15]].forEach(([cx, cy, cr]) => {
           ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
         });
       } else if (answers.q7 === "a castle") {
-        ctx.fillStyle = "rgba(15,23,42,0.22)";
-        ctx.fillRect(28, 170, 42, 150);
-        ctx.fillRect(250, 170, 42, 150);
-        ctx.beginPath(); ctx.moveTo(24, 170); ctx.lineTo(49, 138); ctx.lineTo(74, 170); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(246, 170); ctx.lineTo(271, 138); ctx.lineTo(296, 170); ctx.fill();
+        ctx.fillStyle = "rgba(15,23,42,0.18)";
+        ctx.fillRect(24, 185, 36, 135);
+        ctx.fillRect(260, 185, 36, 135);
+        ctx.beginPath(); ctx.moveTo(20, 185); ctx.lineTo(42, 156); ctx.lineTo(64, 185); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(256, 185); ctx.lineTo(278, 156); ctx.lineTo(300, 185); ctx.fill();
       } else if (answers.q7 === "a tree house") {
-        ctx.fillStyle = "rgba(22,163,74,0.32)";
-        [[46, 95, 36], [274, 95, 36]].forEach(([cx, cy, cr]) => {
+        ctx.fillStyle = "rgba(22,163,74,0.28)";
+        [[38, 72, 34], [282, 72, 34]].forEach(([cx, cy, cr]) => {
           ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
         });
-      } else if (answers.q7 === "a secret base") {
-        ctx.strokeStyle = "rgba(255,255,255,0.22)";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(24, 24, 272, 272);
       }
       ctx.restore();
 
-      // 3. Flowing Superhero Cape behind body (always cute mini cape, extra dramatic if Q4 === "a cape")
-      const bigCape = answers.q4 === "a cape";
-      ctx.save();
-      ctx.fillStyle = theme.secondary;
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      if (bigCape) {
-        ctx.moveTo(95, 198);
-        ctx.quadraticCurveTo(30, 235, 18, 320);
+      // 3. Flowing Cape ONLY when "a cape" is selected in Q4
+      if (wearCape) {
+        ctx.save();
+        ctx.fillStyle = theme.secondary;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(92, 198);
+        ctx.quadraticCurveTo(28, 236, 18, 320);
         ctx.lineTo(302, 320);
-        ctx.quadraticCurveTo(290, 235, 225, 198);
-      } else {
-        ctx.moveTo(106, 204);
-        ctx.quadraticCurveTo(68, 255, 62, 320);
-        ctx.lineTo(258, 320);
-        ctx.quadraticCurveTo(252, 255, 214, 204);
+        ctx.quadraticCurveTo(292, 236, 228, 198);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
 
-      // 4. Cute Chibi Hero Arms & Outfit Gear (Q4: gloves / boots / cape / mask)
+      // 4. Half-Body Hero Arms & Gloves
       ctx.save();
       ctx.lineWidth = 4;
       ctx.strokeStyle = "#0f172a";
       ctx.fillStyle = theme.primary;
 
-      // Left raised heroic fist arm
+      // Left raised heroic arm
       ctx.beginPath();
-      ctx.roundRect(68, 196, 36, 62, 18);
+      ctx.roundRect(66, 198, 36, 62, 18);
       ctx.fill();
       ctx.stroke();
 
-      // Right heroic arm on hip / wave
+      // Right arm
       ctx.beginPath();
-      ctx.roundRect(216, 204, 36, 62, 18);
+      ctx.roundRect(218, 206, 36, 62, 18);
       ctx.fill();
       ctx.stroke();
 
-      // Hands / Hero Gloves (accent colored if Q4 === "gloves")
-      ctx.fillStyle = answers.q4 === "gloves" ? theme.accent : "#fde68a";
-      ctx.beginPath(); ctx.arc(86, 194, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(234, 264, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Gloves cuff & hand if "gloves" selected, otherwise skin hands
+      if (wearGloves) {
+        ctx.fillStyle = theme.accent;
+        ctx.beginPath();
+        ctx.roundRect(65, 194, 38, 26, 10);
+        ctx.roundRect(217, 242, 38, 26, 10);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = wearGloves ? theme.accent : "#fde68a";
+      ctx.beginPath(); ctx.arc(84, 192, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(236, 266, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // 5. Cute Hero Torso / Costume Suit
+      // 5. Half-Body Hero Torso / Suit
       ctx.save();
       ctx.fillStyle = theme.primary;
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.roundRect(96, 196, 128, 128, 38);
+      ctx.roundRect(96, 198, 128, 126, 36);
       ctx.fill();
       ctx.stroke();
 
-      // Collar trim
+      // Collar V-trim
       ctx.fillStyle = theme.accent;
       ctx.beginPath();
-      ctx.moveTo(132, 196);
-      ctx.lineTo(160, 214);
-      ctx.lineTo(188, 196);
+      ctx.moveTo(132, 198);
+      ctx.lineTo(160, 216);
+      ctx.lineTo(188, 198);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Utility Belt with Gold Buckle
+      // Utility Belt
       ctx.fillStyle = theme.secondary;
       ctx.fillRect(98, 294, 124, 18);
       ctx.strokeRect(98, 294, 124, 18);
@@ -1243,170 +1375,24 @@
       ctx.roundRect(144, 291, 32, 24, 6);
       ctx.fill();
       ctx.stroke();
-
-      // If Q4 === "boots", show cute mini hero boot icons at bottom corners of suit!
-      if (answers.q4 === "boots") {
-        ctx.fillStyle = theme.accent;
-        ctx.beginPath();
-        ctx.roundRect(102, 304, 38, 18, 8);
-        ctx.roundRect(180, 304, 38, 18, 8);
-        ctx.fill();
-        ctx.stroke();
-      }
       ctx.restore();
 
-      // 6. SUPERHERO LOGO / EMBLEM DIRECTLY ON THE CHEST OF THE COSTUME!
+      // 6. Superhero Emblem directly on the chest of the costume
       ctx.save();
-      const chestX = 160, chestY = 250;
-      // Glowing shield crest on chest
+      const chestX = 160, chestY = 252;
       ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(chestX, chestY, 31, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.beginPath(); ctx.arc(chestX, chestY, 30, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = theme.accent;
-      ctx.beginPath();
-      ctx.arc(chestX, chestY, 26, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Draw chosen emblem (Q6) inside the chest crest!
-      drawEmblemShape(ctx, answers.q6, chestX, chestY, 19, theme.secondary, "#0f172a");
+      ctx.beginPath(); ctx.arc(chestX, chestY, 25, 0, Math.PI * 2); ctx.fill();
+      drawEmblemShape(ctx, answers.q6, chestX, chestY, 18, theme.secondary, "#0f172a");
       ctx.restore();
 
-      // 7. Cute Hero Head, Hair, Rosy Cheeks, Expressive Anime Eyes & Mask
-      ctx.save();
-      const isGirl = gender === "Girl";
+      // 7. Clean Chibi Head (NO unnecessary lines on face!)
+      drawCleanChibiHead(ctx, 160, 140, 1.0, answers, gender, theme);
 
-      // Back hair for Girl (cute twin pigtails)
-      if (isGirl) {
-        ctx.fillStyle = "#27272a";
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(92, 134, 24, 0, Math.PI * 2);
-        ctx.arc(228, 134, 24, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        // Hair ties matching costume accent
-        ctx.fillStyle = theme.accent;
-        ctx.beginPath();
-        ctx.arc(106, 128, 8, 0, Math.PI * 2);
-        ctx.arc(214, 128, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Cute ears
-      ctx.fillStyle = "#fed7aa";
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(98, 144, 12, 0, Math.PI * 2);
-      ctx.arc(222, 144, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Chibi rounded face
-      ctx.fillStyle = "#ffedd5";
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.arc(160, 138, 62, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Cute styled hair bangs
-      ctx.fillStyle = "#27272a";
-      ctx.beginPath();
-      ctx.arc(160, 126, 63, Math.PI * 0.96, Math.PI * 2.04);
-      ctx.lineTo(214, 122);
-      ctx.lineTo(192, 106);
-      ctx.lineTo(174, 124);
-      ctx.lineTo(156, 104);
-      ctx.lineTo(136, 124);
-      ctx.lineTo(116, 108);
-      ctx.lineTo(104, 124);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Optional Hero Domino Mask across eyes (Q4 === "a mask")
-      if (answers.q4 === "a mask") {
-        ctx.fillStyle = theme.secondary;
-        ctx.beginPath();
-        ctx.moveTo(106, 124);
-        ctx.quadraticCurveTo(160, 132, 214, 124);
-        ctx.lineTo(210, 152);
-        ctx.quadraticCurveTo(160, 146, 110, 152);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Rosy cute cheeks
-      ctx.fillStyle = "rgba(244, 63, 94, 0.35)";
-      ctx.beginPath();
-      ctx.ellipse(122, 154, 10, 6, 0, 0, Math.PI * 2);
-      ctx.ellipse(198, 154, 10, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Big expressive cute eyes with white sparkle highlights
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.ellipse(136, 140, 8.5, 10.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(184, 140, 8.5, 10.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Eye shine dots
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(133, 136, 3.5, 0, Math.PI * 2);
-      ctx.arc(181, 136, 3.5, 0, Math.PI * 2);
-      ctx.arc(139, 143, 1.8, 0, Math.PI * 2);
-      ctx.arc(187, 143, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cute eyelashes for Girl
-      if (isGirl) {
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(128, 134); ctx.lineTo(122, 130);
-        ctx.moveTo(192, 134); ctx.lineTo(198, 130);
-        ctx.stroke();
-      }
-
-      // Happy confident hero smile
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 3.5;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.arc(160, 158, 14, 0.12 * Math.PI, 0.88 * Math.PI);
-      ctx.stroke();
-      ctx.restore();
-
-      // 8. Superpower Aura Effects (Q2) & Cute Sidekick Badge (Q8)
-      ctx.save();
-      if (answers.q2 === "fly" || answers.q2 === "run very fast") {
-        ctx.strokeStyle = "rgba(255,255,255,0.8)";
-        ctx.lineWidth = 3;
-        ctx.lineCap = "round";
-        [[30, 140, 62, 140], [22, 165, 56, 165], [258, 140, 290, 140], [264, 165, 296, 165]].forEach(([x1, y1, x2, y2]) => {
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        });
-      } else if (answers.q2 === "lift heavy things") {
-        ctx.fillStyle = "#fef08a";
-        drawEmblemShape(ctx, "a star", 52, 166, 11, "#fef08a", "#0f172a");
-        drawEmblemShape(ctx, "a star", 104, 162, 9, "#fef08a", "#0f172a");
-      } else if (answers.q2 === "become invisible") {
-        ctx.strokeStyle = "rgba(255,255,255,0.75)";
-        ctx.setLineDash([6, 6]);
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(160, 190, 118, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      // Cute Sidekick Sticker Badge in bottom-right corner if Q8 is selected
+      // 8. Cute Sidekick Sticker Badge in bottom-right corner if Q8 is selected
       if (answers.q8) {
+        ctx.save();
         const partnerIcons = {
           "a dog": "🐶",
           "a cat": "🐱",
@@ -1414,14 +1400,123 @@
           "my best friend": "🧑‍🤝‍🧑"
         };
         ctx.fillStyle = "#0f172a";
-        ctx.beginPath(); ctx.arc(282, 282, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(282, 282, 25, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(282, 282, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "24px sans-serif";
+        ctx.beginPath(); ctx.arc(282, 282, 21, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "23px sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(partnerIcons[answers.q8] || "🐾", 282, 284);
+        ctx.restore();
       }
+    }
+
+    // Full-Body Superhero Outfit Illustration (shows whole outfit: cape, mask, chest emblem, gloves, AND boots!)
+    function drawFullBodyHero(ctx, centerX, topY, scale, answers, gender) {
+      ctx.save();
+      ctx.translate(centerX, topY);
+      ctx.scale(scale, scale);
+
+      const theme = COLOR_MAP[answers.q5] || COLOR_MAP.blue;
+      const wearCape = hasOutfitItem(answers.q4, "a cape");
+      const wearGloves = hasOutfitItem(answers.q4, "gloves");
+      const wearBoots = hasOutfitItem(answers.q4, "boots");
+
+      // 1. Flowing Full-Length Cape behind hero (when "a cape" selected)
+      if (wearCape) {
+        ctx.fillStyle = theme.secondary;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-48, 118);
+        ctx.quadraticCurveTo(-105, 220, -96, 332);
+        ctx.lineTo(96, 332);
+        ctx.quadraticCurveTo(105, 220, 48, 118);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 2. Hero Legs & Boots (clearly visible full-body legs + hero boots!)
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#0f172a";
+
+      // Upper legs (suit color)
+      ctx.fillStyle = theme.primary;
+      ctx.beginPath();
+      ctx.roundRect(-38, 224, 30, 68, 12);
+      ctx.roundRect(8, 224, 30, 68, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Lower legs / Hero Boots
+      ctx.fillStyle = wearBoots ? theme.accent : theme.secondary;
+      ctx.beginPath();
+      ctx.roundRect(-42, 276, 34, 58, 12);
+      ctx.roundRect(8, 276, 34, 58, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Boot cuffs & trim when "boots" selected
+      if (wearBoots) {
+        ctx.fillStyle = theme.secondary;
+        ctx.beginPath();
+        ctx.moveTo(-42, 276); ctx.lineTo(-25, 286); ctx.lineTo(-8, 276); ctx.lineTo(-8, 290); ctx.lineTo(-42, 290); ctx.closePath();
+        ctx.moveTo(8, 276); ctx.lineTo(25, 286); ctx.lineTo(42, 276); ctx.lineTo(42, 290); ctx.lineTo(8, 290); ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 3. Arms & Gloves
+      ctx.fillStyle = theme.primary;
+      ctx.beginPath();
+      ctx.roundRect(-72, 122, 28, 76, 14);
+      ctx.roundRect(44, 122, 28, 76, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      if (wearGloves) {
+        ctx.fillStyle = theme.accent;
+        ctx.beginPath();
+        ctx.roundRect(-74, 166, 32, 34, 10);
+        ctx.roundRect(42, 166, 32, 34, 10);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = wearGloves ? theme.accent : "#fde68a";
+      ctx.beginPath();
+      ctx.arc(-58, 202, 14, 0, Math.PI * 2);
+      ctx.arc(58, 202, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4. Torso Suit & Belt
+      ctx.fillStyle = theme.primary;
+      ctx.beginPath();
+      ctx.roundRect(-46, 118, 92, 116, 26);
+      ctx.fill();
+      ctx.stroke();
+
+      // Utility Belt
+      ctx.fillStyle = theme.secondary;
+      ctx.fillRect(-45, 212, 90, 16);
+      ctx.strokeRect(-45, 212, 90, 16);
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.roundRect(-14, 209, 28, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // 5. Chest Emblem
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(0, 166, 25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = theme.accent;
+      ctx.beginPath(); ctx.arc(0, 166, 21, 0, Math.PI * 2); ctx.fill();
+      drawEmblemShape(ctx, answers.q6, 0, 166, 15, theme.secondary, "#0f172a");
+
+      // 6. Cute Head (with mask if selected)
+      drawCleanChibiHead(ctx, 0, 68, 0.88, answers, gender, theme);
+
       ctx.restore();
     }
 
@@ -1433,7 +1528,7 @@
 
     window.submitSuperheroQuiz = async () => {
       const answers = getCurrentAnswers();
-      const missing = QUESTIONS.filter(q => !answers[q.id]);
+      const missing = QUESTIONS.filter(q => !answers[q.id] || (Array.isArray(answers[q.id]) && answers[q.id].length === 0));
       const errBox = document.getElementById("quizErrorBox");
       if (missing.length > 0) {
         errBox.textContent = `Please answer all 10 questions before generating! Missing: ${missing.map(m => "Q" + m.num).join(", ")}`;
@@ -1479,59 +1574,132 @@
     function renderIDCardToCanvas(canvas, sub, onReady = null) {
       const ctx = canvas.getContext("2d");
       const theme = COLOR_MAP[sub.answers.q5] || COLOR_MAP.blue;
+      const outfitStr = formatOutfitList(sub.answers.q4);
+
       ctx.fillStyle = "#0b1120";
       ctx.fillRect(0, 0, 900, 560);
 
+      // Header Banner
       ctx.fillStyle = theme.primary;
       ctx.fillRect(18, 18, 864, 96);
       ctx.fillStyle = theme.text;
       ctx.font = "900 42px Bangers, sans-serif";
-      ctx.fillText("SUPERHERO ACADEMY • OFFICIAL MEMBER", 40, 74);
+      ctx.fillText("SUPERHERO ACADEMY • OFFICIAL IDENTITY CARD", 40, 74);
       ctx.font = "bold 20px Plus Jakarta Sans, sans-serif";
       ctx.fillText(`CLASS ${sub.classId}  |  SEAT #${sub.seat}  |  ${sub.gender.toUpperCase()}`, 40, 102);
 
+      // Card Body Panel
       ctx.fillStyle = "#131b2e";
       ctx.fillRect(18, 124, 864, 418);
 
+      // Full-Body Whole Outfit Showcase in the Background (right side backdrop)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(18, 124, 864, 418);
+      ctx.clip();
+
+      // Subtle glowing halo behind full-body outfit
+      const halo = ctx.createRadialGradient(775, 330, 15, 775, 330, 185);
+      halo.addColorStop(0, theme.primary + "55");
+      halo.addColorStop(1, "rgba(19, 27, 46, 0)");
+      ctx.fillStyle = halo;
+      ctx.fillRect(620, 130, 260, 405);
+
+      // Draw Full-Body Hero Outfit from head to boots!
+      ctx.globalAlpha = 0.88;
+      drawFullBodyHero(ctx, 775, 148, 1.02, sub.answers, sub.gender);
+      ctx.globalAlpha = 1.0;
+
+      // Label under full-body outfit
+      ctx.fillStyle = "rgba(11, 17, 32, 0.82)";
+      ctx.beginPath();
+      ctx.roundRect(685, 498, 180, 28, 8);
+      ctx.fill();
+      ctx.fillStyle = "#fde047";
+      ctx.font = "bold 13px Plus Jakarta Sans, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("FULL HERO OUTFIT", 775, 517);
+      ctx.textAlign = "left";
+      ctx.restore();
+
+      // Superhero Title & Cadet Info
       ctx.fillStyle = "#facc15";
-      ctx.font = "900 44px Bangers, sans-serif";
-      ctx.fillText(sub.answers.q1.toUpperCase(), 330, 188);
+      ctx.font = "900 42px Bangers, sans-serif";
+      ctx.fillText(sub.answers.q1.toUpperCase(), 312, 182);
 
-      ctx.font = "bold 20px Plus Jakarta Sans, sans-serif";
+      ctx.font = "bold 19px Plus Jakarta Sans, sans-serif";
       ctx.fillStyle = "#94a3b8";
-      ctx.fillText(`Cadet: ${sub.englishName} ${sub.chineseName}`, 330, 222);
+      ctx.fillText(`Cadet: ${sub.englishName} ${sub.chineseName}`, 312, 214);
 
+      // Hero Details
       const lines = [
-        `⚡ Superpower: Can ${sub.answers.q2}`,
+        `⚡ Power: Can ${sub.answers.q2}`,
         `🚫 Weakness: Can't ${sub.answers.q3}`,
-        `🦸 Costume: ${sub.answers.q5.toUpperCase()} + ${sub.answers.q4} (${sub.answers.q6})`,
-        `🏰 Base & Partner: ${sub.answers.q7} with ${sub.answers.q8}`,
+        `🦸 Suit: ${sub.answers.q5.toUpperCase()} (${sub.answers.q6})`,
+        `🧥 Gear: ${outfitStr}`,
+        `🏰 Base: ${sub.answers.q7} • ${sub.answers.q8}`,
         `🌍 Mission: ${sub.answers.q9} & ${sub.answers.q10}`
       ];
-      ctx.font = "bold 19px Plus Jakarta Sans, sans-serif";
+      ctx.font = "bold 17px Plus Jakarta Sans, sans-serif";
       ctx.fillStyle = "#f8fafc";
-      lines.forEach((line, i) => ctx.fillText(line, 330, 272 + i * 42));
+      lines.forEach((line, i) => ctx.fillText(line, 312, 258 + i * 38));
 
+      // Outfit Gear Check-Badges under the ID Photo
+      const gearItems = [
+        { key: "a cape", label: "CAPE" },
+        { key: "a mask", label: "MASK" },
+        { key: "gloves", label: "GLOVES" },
+        { key: "boots", label: "BOOTS" }
+      ];
+      gearItems.forEach((g, idx) => {
+        const active = hasOutfitItem(sub.answers.q4, g.key);
+        const bx = 42 + idx * 64;
+        const by = 432;
+        ctx.fillStyle = active ? "#10b981" : "#1e293b";
+        ctx.beginPath();
+        ctx.roundRect(bx, by, 58, 28, 7);
+        ctx.fill();
+        ctx.fillStyle = active ? "#052e16" : "#64748b";
+        ctx.font = "800 11px Plus Jakarta Sans, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText((active ? "✓ " : "") + g.label, bx + 29, by + 18);
+      });
+      ctx.textAlign = "left";
+
+      // Main Half-Body ID Photo Frame (Left side, just like an official ID)
       const img = new Image();
       img.onload = () => {
-        ctx.drawImage(img, 42, 152, 260, 260);
+        ctx.fillStyle = "#0b1120";
+        ctx.fillRect(38, 148, 256, 268);
+        ctx.drawImage(img, 42, 152, 248, 248);
+
+        // Official ID Photo bottom strip
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(42, 396, 248, 20);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "800 12px Plus Jakarta Sans, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`OFFICIAL HERO ID • #${sub.seat}`, 166, 410);
+        ctx.textAlign = "left";
+
         ctx.strokeStyle = "#facc15";
         ctx.lineWidth = 4;
-        ctx.strokeRect(42, 152, 260, 260);
+        ctx.strokeRect(42, 152, 248, 264);
         if (onReady) onReady();
       };
       img.src = sub.portraitDataUrl;
     }
 
     function renderResultView(sub) {
+      const outfitText = formatOutfitList(sub.answers.q4);
       document.getElementById("resHeroTitle").textContent = sub.answers.q1.toUpperCase();
-      document.getElementById("resHeroBio").textContent = `${sub.englishName} (${sub.chineseName}) is ${sub.answers.q1}, wearing a ${sub.answers.q5} costume with ${sub.answers.q4} and ${sub.answers.q6}.`;
+      document.getElementById("resHeroBio").textContent = `${sub.englishName} (${sub.chineseName}) is ${sub.answers.q1}, wearing a ${sub.answers.q5} costume with ${outfitText} and ${sub.answers.q6}.`;
       renderIDCardToCanvas(document.getElementById("idCardCanvas"), sub);
 
       document.getElementById("speakingSentencesList").innerHTML = QUESTIONS.map(q => `
         <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-3.5">
           <span class="text-xs font-bold text-amber-400">Q${q.num} • ${q.titleEn}</span>
-          <p class="font-bold text-white text-sm mt-0.5">${q.prefix} <span class="text-emerald-400 underline">${sub.answers[q.id]}</span> ${q.suffix}</p>
+          <p class="font-bold text-white text-sm mt-0.5">${q.prefix} <span class="text-emerald-400 underline">${formatAnswerText(q, sub.answers[q.id])}</span> ${q.suffix}</p>
         </div>
       `).join("");
     }
@@ -1551,7 +1719,7 @@
       y += 8;
       pdf.setFontSize(10);
       QUESTIONS.forEach(q => {
-        pdf.text(`${q.num}. ${q.titleEn}: ${q.prefix} ${sub.answers[q.id]} ${q.suffix}`, 15, y);
+        pdf.text(`${q.num}. ${q.titleEn}: ${q.prefix} ${formatAnswerText(q, sub.answers[q.id])} ${q.suffix}`, 15, y);
         y += 7;
       });
       pdf.save(`Superhero_${sub.classId}_Seat${sub.seat}_${sub.answers.q1}.pdf`);
