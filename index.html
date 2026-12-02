@@ -877,7 +877,6 @@
       const qrWrap = document.getElementById("qrWrapper");
       const qrEmpty = document.getElementById("qrInactivePlaceholder");
       document.getElementById("qrClassNum").textContent = tCls;
-      document.getElementById("qrLinkClassNum").textContent = tCls;
 
       if (tActive) {
         qrWrap.classList.remove("hidden");
@@ -1332,8 +1331,6 @@
         if (Array.isArray(s) && state.submissions.length === 0) state.submissions = s;
       } catch (e) {}
     }
-    loadLocalBackup();
-    refreshUI();
 
     window.toggleClassActive = async (active) => {
       state.classSettings[state.teacherClass] = active;
@@ -1391,13 +1388,17 @@
             state.roster.push({ id: ref.id, ...data });
           }
         }
-        saveLocalBackup();
-        refreshUI();
-        closeStudentModal();
       } catch (err) {
-        console.error("Save student failed:", err);
-        alert("Could not save to cloud database: " + err.message + "\n\nCheck Firebase Console -> Authentication (enable Anonymous sign-in) and Firestore Rules.");
+        console.error("Cloud save error, saving locally:", err);
+        const localId = docId || ("local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+        const idx = state.roster.findIndex(r => r.id === localId);
+        if (idx > -1) state.roster[idx] = { id: localId, ...data };
+        else state.roster.push({ id: localId, ...data });
+        document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Only (Check Firebase Rules)`;
       }
+      saveLocalBackup();
+      refreshUI();
+      closeStudentModal();
     };
 
     window.openBulkModal = () => document.getElementById("bulkImportModal").classList.remove("hidden");
@@ -1407,33 +1408,33 @@
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       if (lines.length === 0) return alert("Please paste at least one student line.");
 
-      try {
-        await authReadyPromise;
-        let addedCount = 0;
-        for (const line of lines) {
-          // Support comma, Chinese comma, or tab separated
-          const parts = line.split(/[,，\t]/).map(s => s.trim());
-          const seat = parts[0] || "";
-          const englishName = parts[1] || "";
-          const chineseName = parts[2] || "";
-          if (seat && (englishName || chineseName)) {
-            const data = { classId: state.teacherClass, seat, englishName, chineseName };
+      let addedCount = 0;
+      for (const line of lines) {
+        const parts = line.split(/[,，\t]/).map(s => s.trim());
+        const seat = parts[0] || "";
+        const englishName = parts[1] || "";
+        const chineseName = parts[2] || "";
+        if (seat && (englishName || chineseName)) {
+          const data = { classId: state.teacherClass, seat, englishName, chineseName };
+          try {
+            await authReadyPromise;
             const ref = await addDoc(pubCol("roster"), data);
             if (!state.roster.some(r => r.id === ref.id)) {
               state.roster.push({ id: ref.id, ...data });
             }
-            addedCount++;
+          } catch (err) {
+            const localId = "local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+            state.roster.push({ id: localId, ...data });
+            document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local Only (Check Firebase Rules)`;
           }
+          addedCount++;
         }
-        saveLocalBackup();
-        refreshUI();
-        document.getElementById("bulkTextArea").value = "";
-        closeBulkModal();
-        alert(`Imported ${addedCount} students into Class ${state.teacherClass}!`);
-      } catch (err) {
-        console.error("Bulk import failed:", err);
-        alert("Bulk import failed: " + err.message + "\n\nCheck Firebase Console -> Authentication (enable Anonymous sign-in) and Firestore Rules.");
       }
+      saveLocalBackup();
+      refreshUI();
+      document.getElementById("bulkTextArea").value = "";
+      closeBulkModal();
+      alert(`Imported ${addedCount} students into Class ${state.teacherClass}!`);
     };
 
     window.deleteRosterStudent = async (id) => {
@@ -1510,6 +1511,8 @@
     window.closeQrFullscreenModal = () => {
       document.getElementById("qrFullscreenModal").classList.add("hidden");
     };
+    loadLocalBackup();
+    refreshUI();
   </script>
 </body>
 </html>
