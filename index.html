@@ -2038,10 +2038,36 @@
     }
 
     window.downloadStudentPNG = () => {
-      const link = document.createElement("a");
-      link.download = `Superhero_Card_${state.activeSubmission.seat}.png`;
-      link.href = document.getElementById("idCardCanvas").toDataURL("image/png");
-      link.click();
+      const canvas = document.getElementById("idCardCanvas");
+      if (!canvas || !state.activeSubmission) return;
+      renderIDCardToCanvas(canvas, state.activeSubmission);
+      const fileName = `Superhero_Card_${state.activeSubmission.seat || "Hero"}.png`;
+
+      const triggerDownload = (url, revokeAfter = false) => {
+        const link = document.createElement("a");
+        link.style.display = "none";
+        link.download = fileName;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+          document.body.removeChild(link);
+          if (revokeAfter) URL.revokeObjectURL(url);
+        }, 1500);
+      };
+
+      if (canvas.toBlob) {
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            triggerDownload(canvas.toDataURL("image/png"), false);
+            return;
+          }
+          const blobUrl = URL.createObjectURL(blob);
+          triggerDownload(blobUrl, true);
+        }, "image/png");
+      } else {
+        triggerDownload(canvas.toDataURL("image/png"), false);
+      }
     };
     window.downloadStudentPDF = () => exportDossierPDF(document.getElementById("idCardCanvas"), state.activeSubmission);
 
