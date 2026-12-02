@@ -62,13 +62,21 @@
         </div>
       </div>
 
-      <div class="bg-[#161f35] border border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- Fullscreen Toggle Button -->
+        <button id="fullscreenToggleBtn" onclick="toggleAppFullscreen()" class="bg-[#161f35] hover:bg-slate-800 border border-slate-700 text-slate-200 px-3.5 py-2.5 rounded-2xl text-xs font-extrabold transition flex items-center gap-1.5 shadow" title="Toggle Fullscreen">
+          <span id="fullscreenIcon">⛶</span> <span id="fullscreenText">Fullscreen</span>
+        </button>
+
+        <!-- Portal Switcher (Hidden when accessed via Student QR Code) -->
+        <div id="portalSwitcherBar" class="bg-[#161f35] border border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5">
         <button id="navStudentBtn" onclick="switchMode('student')" class="px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-emerald-400 text-slate-950 shadow">
           🧑‍🎓 Student Portal <span class="text-xs opacity-80">學生端</span>
         </button>
-        <button id="navTeacherBtn" onclick="switchMode('teacher')" class="px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white">
-          🛡️ Teacher Dashboard <span class="text-xs opacity-80">教師端</span>
-        </button>
+          <button id="navTeacherBtn" onclick="requestTeacherAccess()" class="px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white">
+            🔒 Teacher Dashboard <span class="text-xs opacity-80">教師端</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -89,7 +97,7 @@
         </div>
 
         <!-- Class Pill Buttons (701 - 703) -->
-        <div class="space-y-3">
+        <div id="studentClassPickerBlock" class="space-y-3">
           <p class="text-center text-xs font-extrabold tracking-wider uppercase text-amber-400">
             SELECT YOUR CLASS 選擇班級 (701 - 703)
           </p>
@@ -120,22 +128,29 @@
               <span class="text-2xl">🔓</span>
               <div>
                 <h3 class="text-sm font-extrabold text-emerald-400 uppercase">CLASS <span id="activeClassLabel">701</span> IS ACTIVE!</h3>
-                <p class="text-xs text-slate-300">班級已開放！請輸入資料驗證身分</p>
+                <p class="text-xs text-slate-300">班級已開放！座號必須與英文名字或中文姓名相符才能進入</p>
               </div>
             </div>
             <span class="bg-emerald-400 text-slate-950 text-xs font-extrabold px-3 py-1 rounded-lg uppercase">LIVE</span>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-bold text-slate-200 mb-1.5">Seat Number 座號 <span class="text-amber-400">*</span></label>
               <input id="stuSeatInput" type="text" placeholder="e.g. 01 or 12" class="w-full bg-[#131b2e] border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-200 mb-1.5">Name (English or Chinese) 姓名 <span class="text-amber-400">*</span></label>
-              <input id="stuNameInput" type="text" placeholder="e.g. Alex or 王小明" class="w-full bg-[#131b2e] border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none" />
+              <label class="block text-xs font-bold text-slate-200 mb-1.5">English Name 英文名字</label>
+              <input id="stuEngInput" type="text" placeholder="e.g. Alex" class="w-full bg-[#131b2e] border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-200 mb-1.5">Chinese Name 中文姓名</label>
+              <input id="stuChiInput" type="text" placeholder="e.g. 王小明" class="w-full bg-[#131b2e] border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none" />
             </div>
           </div>
+          <p class="text-[11px] text-amber-300/90 -mt-2">
+            * Enter your <strong>Seat Number</strong> plus your <strong>English Name</strong>, <strong>Chinese Name</strong>, or <strong>both</strong> (must match the class roster).
+          </p>
 
           <div>
             <label class="block text-xs font-bold text-slate-200 mb-1.5">I am a... 我是... <span class="text-rose-400">* (Required 必選)</span></label>
@@ -276,9 +291,14 @@
               <p class="text-xs font-extrabold uppercase tracking-wider text-amber-400">TEACHER COMMAND CENTER • 教師控制台</p>
               <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-0.5">Select & Activate Class (701 - 703)</h2>
             </div>
-            <span id="teacherStatusPill" class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-400 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Class 701: ACTIVE
-            </span>
+            <div class="flex items-center gap-2">
+              <span id="teacherStatusPill" class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Class 701: ACTIVE
+              </span>
+              <button onclick="openChangePinModal()" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700" title="Change Teacher PIN">
+                🔑 PIN
+              </button>
+            </div>
           </div>
 
           <!-- 3 Class Toggle Cards -->
@@ -349,9 +369,14 @@
               </button>
             </div>
 
-            <button onclick="openStudentViewForClass()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
-              🔗 Open Student View for Class <span id="qrLinkClassNum">701</span> ➔
-            </button>
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button onclick="openQrFullscreenModal()" class="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-xl shadow flex items-center gap-1.5">
+                ⛶ Fullscreen QR Code
+              </button>
+              <button onclick="openStudentViewForClass()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                🔗 Preview Student View ➔
+              </button>
+            </div>
           </div>
 
           <div id="qrInactivePlaceholder" class="hidden py-10 text-slate-400 text-sm font-semibold">
@@ -401,7 +426,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
           <div>
             <h3 class="text-xl font-extrabold text-white">Class <span id="rosterClassTitle" class="text-amber-400">701</span> Student Roster</h3>
-            <p class="text-xs text-slate-400">Students must match at least one of Seat Number, English Name, or Chinese Name to start.</p>
+            <p class="text-xs text-slate-400">Students can enter ONLY if their Seat Number matches their English Name, Chinese Name, or both.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="openStudentModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs">
@@ -431,6 +456,54 @@
 
     </section>
   </main>
+
+  <!-- Fullscreen QR Code Classroom Projection Modal -->
+  <div id="qrFullscreenModal" class="hidden fixed inset-0 bg-[#0b1120] z-50 flex flex-col items-center justify-center p-6 text-center space-y-6">
+    <button onclick="closeQrFullscreenModal()" class="absolute top-6 right-6 bg-rose-500 hover:bg-rose-400 text-white font-extrabold px-5 py-2.5 rounded-2xl text-sm shadow-lg">
+      ✕ Exit QR Fullscreen
+    </button>
+    <div class="space-y-1">
+      <span class="bg-emerald-400/20 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold uppercase tracking-widest px-4 py-1.5 rounded-full">
+        SUPERHERO ACADEMY • SCAN TO JOIN
+      </span>
+      <h2 class="font-comic text-5xl md:text-6xl text-amber-400 tracking-wider pt-2">CLASS <span id="qrFsClassTitle">701</span> JOIN CODE</h2>
+      <p class="text-slate-300 text-base">Scan with your tablet or phone camera to enter Mission 10</p>
+    </div>
+    <div class="p-6 bg-white rounded-3xl border-8 border-amber-400 shadow-2xl">
+      <div id="qrcodeFsBox"></div>
+    </div>
+    <p id="qrFsUrlLabel" class="text-xs font-mono text-slate-400 bg-[#131b2e] px-4 py-2 rounded-xl border border-slate-800"></p>
+  </div>
+
+  <!-- Teacher PIN Modal -->
+  <div id="teacherPinModal" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+    <div class="dark-panel-gold rounded-3xl p-6 max-w-sm w-full space-y-4">
+      <div class="text-center space-y-1">
+        <div class="text-3xl">🔐</div>
+        <h3 class="font-comic text-2xl text-amber-400">TEACHER ACCESS ONLY</h3>
+        <p class="text-xs text-slate-300">Enter the Teacher Passcode to unlock the dashboard. (Default PIN: <code class="text-amber-300">7010</code>)</p>
+      </div>
+      <input id="teacherPinInput" type="password" inputmode="numeric" onkeydown="if(event.key==='Enter') verifyTeacherPin()" placeholder="Enter PIN..." class="w-full bg-[#0b1120] border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-center text-white font-extrabold tracking-widest text-lg focus:outline-none" />
+      <div id="teacherPinError" class="hidden text-xs font-bold text-rose-400 text-center">Incorrect PIN. Please try again.</div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeTeacherPinModal()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-xl font-bold text-xs">Cancel</button>
+        <button onclick="verifyTeacherPin()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-5 py-2 rounded-xl font-extrabold text-xs">Unlock Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Teacher PIN Modal -->
+  <div id="changePinModal" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+    <div class="dark-panel-gold rounded-3xl p-6 max-w-sm w-full space-y-4">
+      <h3 class="font-comic text-2xl text-amber-400">SET TEACHER PIN</h3>
+      <p class="text-xs text-slate-300">Set a custom passcode saved to your database so only you can access the Teacher Dashboard.</p>
+      <input id="newTeacherPinInput" type="text" placeholder="e.g. 8899" class="w-full bg-[#0b1120] border border-slate-700 rounded-xl px-4 py-2.5 text-white font-extrabold text-center tracking-widest" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeChangePinModal()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-xl font-bold text-xs">Cancel</button>
+        <button onclick="saveNewTeacherPin()" class="bg-emerald-400 text-slate-950 px-5 py-2 rounded-xl font-extrabold text-xs">Save PIN</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Add/Edit Student Modal -->
   <div id="studentFormModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
@@ -531,10 +604,17 @@
       orange: { primary: "#f97316", secondary: "#9a3412", accent: "#ffedd5", text: "#ffffff" }
     };
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const scannedClass = urlParams.get("class");
+    const isQrStudentMode = ["701", "702", "703"].includes(scannedClass) || urlParams.get("mode") === "student";
+
     let state = {
       mode: "student",
       teacherTab: "cards",
-      studentClass: "701",
+      teacherAuthorized: sessionStorage.getItem("superhero_teacher_auth") === "true",
+      teacherPin: "7010",
+      isQrLockedStudent: isQrStudentMode,
+      studentClass: ["701", "702", "703"].includes(scannedClass) ? scannedClass : "701",
       teacherClass: "701",
       classSettings: { "701": false, "702": false, "703": false },
       roster: [],
@@ -546,6 +626,11 @@
       webcamStream: null,
       previewSubmission: null
     };
+
+    // Immediately hide teacher navigation if opened via QR code link
+    if (state.isQrLockedStudent) {
+      document.getElementById("portalSwitcherBar").classList.add("hidden");
+    }
 
     const pubCol = (name) => collection(db, "artifacts", APP_ID, "public", "data", name);
     const pubDoc = (name, id) => doc(db, "artifacts", APP_ID, "public", "data", name, id);
@@ -559,11 +644,11 @@
       if (!user) return;
       document.getElementById("dbStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live Sync Ready`;
 
-      const urlParams = new URLSearchParams(window.location.search);
-      const qClass = urlParams.get("class");
-      if (["701", "702", "703"].includes(qClass)) {
-        state.studentClass = qClass;
-      }
+      onSnapshot(pubDoc("config", "teacher_security"), (snap) => {
+        if (snap.exists() && snap.data().pin) {
+          state.teacherPin = String(snap.data().pin);
+        }
+      });
 
       onSnapshot(pubCol("class_settings"), (snap) => {
         snap.forEach(d => { state.classSettings[d.id] = !!d.data().active; });
@@ -612,7 +697,53 @@
     }
     buildQuestionsHTML();
 
+    // Teacher Access Protection
+    window.requestTeacherAccess = () => {
+      if (state.isQrLockedStudent) return;
+      if (state.teacherAuthorized) {
+        switchMode("teacher");
+      } else {
+        document.getElementById("teacherPinInput").value = "";
+        document.getElementById("teacherPinError").classList.add("hidden");
+        document.getElementById("teacherPinModal").classList.remove("hidden");
+        setTimeout(() => document.getElementById("teacherPinInput").focus(), 50);
+      }
+    };
+
+    window.closeTeacherPinModal = () => {
+      document.getElementById("teacherPinModal").classList.add("hidden");
+    };
+
+    window.verifyTeacherPin = () => {
+      const entered = document.getElementById("teacherPinInput").value.trim();
+      if (entered === state.teacherPin) {
+        state.teacherAuthorized = true;
+        sessionStorage.setItem("superhero_teacher_auth", "true");
+        closeTeacherPinModal();
+        switchMode("teacher");
+      } else {
+        document.getElementById("teacherPinError").classList.remove("hidden");
+      }
+    };
+
+    window.openChangePinModal = () => {
+      document.getElementById("newTeacherPinInput").value = state.teacherPin;
+      document.getElementById("changePinModal").classList.remove("hidden");
+    };
+    window.closeChangePinModal = () => document.getElementById("changePinModal").classList.add("hidden");
+    window.saveNewTeacherPin = async () => {
+      const newPin = document.getElementById("newTeacherPinInput").value.trim();
+      if (newPin.length < 4) return alert("Please enter at least 4 characters/digits for your PIN.");
+      await setDoc(pubDoc("config", "teacher_security"), { pin: newPin, updatedAt: new Date().toISOString() });
+      state.teacherPin = newPin;
+      closeChangePinModal();
+      alert("Teacher PIN updated!");
+    };
+
     window.switchMode = (mode) => {
+      if (mode === "teacher" && (state.isQrLockedStudent || !state.teacherAuthorized)) {
+        return requestTeacherAccess();
+      }
       state.mode = mode;
       document.getElementById("studentView").classList.toggle("hidden", mode !== "student");
       document.getElementById("teacherView").classList.toggle("hidden", mode !== "teacher");
@@ -746,7 +877,7 @@
         qrWrap.classList.remove("hidden");
         qrEmpty.classList.add("hidden");
         const baseUrl = window.location.href.split("?")[0];
-        const joinUrl = `${baseUrl}?class=${tCls}`;
+        const joinUrl = `${baseUrl}?class=${tCls}&mode=student`;
         document.getElementById("shareLinkInput").value = joinUrl;
         const box = document.getElementById("qrcodeBox");
         if (box.dataset.rendered !== joinUrl) {
@@ -761,7 +892,6 @@
 
       const classRoster = state.roster.filter(r => r.classId === tCls).sort((a, b) => String(a.seat).localeCompare(String(b.seat), undefined, { numeric: true }));
       const classSubs = state.submissions.filter(s => s.classId === tCls);
-      const generatedRoster = classRoster.filter(r => classSubs.some(s => s.rosterId === r.id));
       const pendingRoster = classRoster.filter(r => !classSubs.some(s => s.rosterId === r.id));
 
       document.getElementById("statTotalStudents").textContent = classRoster.length;
@@ -824,29 +954,51 @@
       }).join("") || `<tr><td colspan="5" class="p-6 text-center text-slate-400 text-xs">No students in Class ${tCls} yet. Click "+ Add Student" or "Bulk Paste Roster".</td></tr>`;
     }
 
+    // STRICT STUDENT VERIFICATION:
+    // Seat Number MUST match English Name OR Seat Number MUST match Chinese Name OR Seat Number MUST match BOTH English & Chinese Name
     window.verifyStudentAndStart = () => {
       const seat = document.getElementById("stuSeatInput").value.trim();
-      const nameInput = document.getElementById("stuNameInput").value.trim();
+      const engInput = document.getElementById("stuEngInput").value.trim();
+      const chiInput = document.getElementById("stuChiInput").value.trim();
       const genderEl = document.querySelector('input[name="stuGender"]:checked');
       const errBox = document.getElementById("loginErrorBox");
 
-      if (!seat || !nameInput || !genderEl) {
-        errBox.textContent = "Please enter your Seat Number, your Name (English or Chinese), and select Boy or Girl.";
+      if (!seat || (!engInput && !chiInput) || !genderEl) {
+        errBox.textContent = "Please enter your Seat Number, at least one Name (English or Chinese), and select Boy or Girl.";
         errBox.classList.remove("hidden");
         return;
       }
 
       const normSeat = seat.replace(/^0+/, "");
       const classRoster = state.roster.filter(r => r.classId === state.studentClass);
+
       const matched = classRoster.find(r => {
-        const sMatch = normSeat && r.seat.replace(/^0+/, "") === normSeat;
-        const eMatch = r.englishName && r.englishName.toLowerCase() === nameInput.toLowerCase();
-        const cMatch = r.chineseName && r.chineseName === nameInput;
-        return sMatch || eMatch || cMatch;
+        const rosterSeatNorm = String(r.seat || "").trim().replace(/^0+/, "");
+        const seatMatches = normSeat !== "" && rosterSeatNorm === normSeat;
+        if (!seatMatches) return false;
+
+        const rEng = String(r.englishName || "").trim().toLowerCase();
+        const rChi = String(r.chineseName || "").trim();
+        const uEng = engInput.toLowerCase();
+        const uChi = chiInput;
+
+        // Case 1: Both English and Chinese names entered -> BOTH must match that seat's record
+        if (uEng && uChi) {
+          return rEng !== "" && rChi !== "" && rEng === uEng && rChi === uChi;
+        }
+        // Case 2: Only English name entered -> Seat + English name must match
+        if (uEng && !uChi) {
+          return rEng !== "" && rEng === uEng;
+        }
+        // Case 3: Only Chinese name entered -> Seat + Chinese name must match
+        if (!uEng && uChi) {
+          return rChi !== "" && rChi === uChi;
+        }
+        return false;
       });
 
       if (!matched) {
-        errBox.textContent = `No matching student found in Class ${state.studentClass}. Please check your Seat Number or Name with your teacher.`;
+        errBox.textContent = `Verification failed for Class ${state.studentClass}. Your Seat Number must match your registered English Name, Chinese Name, or both.`;
         errBox.classList.remove("hidden");
         return;
       }
@@ -863,8 +1015,8 @@
 
       state.activeStudent = {
         ...matched,
-        enteredEng: matched.englishName || nameInput,
-        enteredChi: matched.chineseName || "",
+        enteredEng: matched.englishName || engInput,
+        enteredChi: matched.chineseName || chiInput,
         gender: genderEl.value
       };
       document.getElementById("quizClassDisplay").textContent = state.studentClass;
@@ -1217,6 +1369,48 @@
       link.click();
     };
     window.downloadTeacherPreviewPDF = () => exportDossierPDF(document.getElementById("teacherPreviewCanvas"), state.previewSubmission);
+    // Fullscreen App & QR Projection Controls
+    window.toggleAppFullscreen = () => {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    };
+
+    function syncFullscreenButtonLabel() {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const icon = document.getElementById("fullscreenIcon");
+      const text = document.getElementById("fullscreenText");
+      if (icon && text) {
+        icon.textContent = isFs ? "🗗" : "⛶";
+        text.textContent = isFs ? "Exit Fullscreen" : "Fullscreen";
+      }
+    }
+    document.addEventListener("fullscreenchange", syncFullscreenButtonLabel);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenButtonLabel);
+
+    window.openQrFullscreenModal = () => {
+      const tCls = state.teacherClass;
+      const baseUrl = window.location.href.split("?")[0];
+      const joinUrl = `${baseUrl}?class=${tCls}&mode=student`;
+      document.getElementById("qrFsClassTitle").textContent = tCls;
+      document.getElementById("qrFsUrlLabel").textContent = joinUrl;
+      const fsBox = document.getElementById("qrcodeFsBox");
+      fsBox.innerHTML = "";
+      new QRCode(fsBox, { text: joinUrl, width: 320, height: 320 });
+      document.getElementById("qrFullscreenModal").classList.remove("hidden");
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    };
+
+    window.closeQrFullscreenModal = () => {
+      document.getElementById("qrFullscreenModal").classList.add("hidden");
+    };
   </script>
 </body>
 </html>
