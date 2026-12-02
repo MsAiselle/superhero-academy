@@ -200,23 +200,9 @@
             <span class="bg-amber-400/15 border border-amber-400/50 text-amber-300 px-3.5 py-1.5 rounded-xl text-xs font-extrabold">✨ Auto-Generated Hero</span>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-            <div class="space-y-3">
-              <div class="bg-[#0e1526] border border-slate-700 rounded-2xl p-4 text-xs text-slate-300 leading-relaxed space-y-2">
-                <p><strong class="text-amber-400">✨ Every Choice Changes Your Hero:</strong></p>
-                <ul class="space-y-1 text-slate-300 list-disc pl-4">
-                  <li><strong>Costume Color (Q5) & Outfit (Q4):</strong> Changes your hero suit, flowing cape, mask, power gloves, or hero boots!</li>
-                  <li><strong>Costume Emblem (Q6):</strong> Places your glowing <strong>Star, Lightning Bolt, Heart, or Moon</strong> badge right onto the chest of your costume!</li>
-                  <li><strong>Superpower (Q2) & Home (Q7):</strong> Adds comic power sparkles, speed lines, sky clouds, castle towers, or secret base tech behind you!</li>
-                  <li><strong>Sidekick Partner (Q8):</strong> Adds a cute mini companion sticker badge (dog, cat, robot, or best friend)!</li>
-                </ul>
-              </div>
-            </div>
-
-            <div class="flex flex-col items-center">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Live Hero Portrait Preview / 英雄造型即時預覽</span>
-              <canvas id="portraitCanvas" width="320" height="320" class="w-60 h-60 rounded-2xl border-2 border-amber-400 shadow-xl bg-[#0b1120]"></canvas>
-            </div>
+          <div class="flex flex-col items-center justify-center py-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Live Hero Portrait Preview / 英雄造型即時預覽</span>
+            <canvas id="portraitCanvas" width="320" height="320" class="w-60 h-60 rounded-2xl border-2 border-amber-400 shadow-xl bg-[#0b1120]"></canvas>
           </div>
         </div>
 
@@ -242,11 +228,19 @@
             <canvas id="idCardCanvas" width="900" height="560" class="w-full max-w-2xl rounded-2xl border-2 border-amber-400 shadow-2xl"></canvas>
           </div>
           <div class="lg:col-span-5 space-y-4">
-            <span class="bg-emerald-400/20 border border-emerald-400/50 text-emerald-300 font-bold text-xs px-3 py-1 rounded-full">OFFICIAL MEMBER ISSUED</span>
-            <h2 class="font-comic text-4xl text-amber-400" id="resHeroTitle">CAPTAIN FLASH</h2>
-            <p class="text-xs text-slate-300 bg-[#0b1120] p-4 rounded-xl border border-slate-800 leading-relaxed" id="resHeroBio"></p>
+            <div class="flex items-center justify-between gap-4 bg-[#0b1120] border border-slate-800 rounded-2xl p-4">
+              <div class="space-y-2 flex-1">
+                <span class="inline-block bg-emerald-400/20 border border-emerald-400/50 text-emerald-300 font-bold text-xs px-3 py-1 rounded-full">OFFICIAL MEMBER ISSUED</span>
+                <h2 class="font-comic text-3xl md:text-4xl text-amber-400" id="resHeroTitle">CAPTAIN FLASH</h2>
+                <p class="text-xs text-slate-300 leading-relaxed" id="resHeroBio"></p>
+              </div>
+              <div class="shrink-0 flex flex-col items-center">
+                <canvas id="studentFullBodyCanvas" width="220" height="340" class="w-28 h-44 rounded-xl border-2 border-amber-400 bg-[#131b2e] shadow-lg"></canvas>
+                <span class="text-[10px] font-extrabold text-amber-300 uppercase mt-1">Full Outfit</span>
+              </div>
+            </div>
 
-            <div class="space-y-2.5 pt-2">
+            <div class="space-y-2.5 pt-1">
               <button onclick="downloadStudentPNG()" class="w-full bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-sm">
                 🖼️ Download Identity Card Image (PNG)
               </button>
@@ -1276,26 +1270,202 @@
       ctx.fill();
       ctx.restore();
 
-      // 2. Background scenery accent based on Q7 (Home)
+    function drawSuperheroHomeIllustration(ctx, homeType, x, y, w, h) {
+      if (!homeType) return;
       ctx.save();
-      if (answers.q7 === "a house in the sky") {
-        ctx.fillStyle = "rgba(255,255,255,0.72)";
-        [[52, 58, 18], [68, 54, 21], [84, 58, 16], [244, 52, 16], [260, 48, 20], [275, 53, 15]].forEach(([cx, cy, cr]) => {
+      ctx.translate(x, y);
+      const sx = w / 160;
+      const sy = h / 140;
+      ctx.scale(sx, sy);
+
+      if (homeType === "a castle") {
+        // Royal Castle with twin towers, flags, battlements & arched gate
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#0f172a";
+
+        // Left & Right Towers
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(16, 48, 30, 82);
+        ctx.strokeRect(16, 48, 30, 82);
+        ctx.fillRect(114, 48, 30, 82);
+        ctx.strokeRect(114, 48, 30, 82);
+
+        // Tower Roofs
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath(); ctx.moveTo(12, 48); ctx.lineTo(31, 22); ctx.lineTo(50, 48); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(110, 48); ctx.lineTo(129, 22); ctx.lineTo(148, 48); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Tower Flags
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.moveTo(31, 22); ctx.lineTo(31, 8); ctx.lineTo(46, 13); ctx.lineTo(31, 18); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(129, 22); ctx.lineTo(129, 8); ctx.lineTo(144, 13); ctx.lineTo(129, 18); ctx.fill(); ctx.stroke();
+
+        // Center Keep Wall
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(46, 66, 68, 64);
+        ctx.strokeRect(46, 66, 68, 64);
+
+        // Battlements
+        for (let bx = 46; bx < 110; bx += 17) {
+          ctx.fillStyle = "#cbd5e1";
+          ctx.fillRect(bx, 56, 11, 10);
+          ctx.strokeRect(bx, 56, 11, 10);
+        }
+
+        // Arched Castle Gate
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.arc(80, 106, 15, Math.PI, 0);
+        ctx.lineTo(95, 130);
+        ctx.lineTo(65, 130);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Tower Windows
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(26, 62, 10, 14); ctx.strokeRect(26, 62, 10, 14);
+        ctx.fillRect(124, 62, 10, 14); ctx.strokeRect(124, 62, 10, 14);
+      } else if (homeType === "a tree house") {
+        // Lush Oak Tree + Wooden Tree House + Rope Ladder
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#0f172a";
+
+        // Tree Trunk & Roots
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.moveTo(62, 132);
+        ctx.quadraticCurveTo(68, 92, 66, 66);
+        ctx.lineTo(94, 66);
+        ctx.quadraticCurveTo(92, 92, 98, 132);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Lush Green Canopy
+        ctx.fillStyle = "#16a34a";
+        [[46, 44, 28], [80, 32, 34], [114, 44, 28], [62, 54, 24], [98, 54, 24]].forEach(([cx, cy, cr]) => {
           ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
         });
-      } else if (answers.q7 === "a castle") {
-        ctx.fillStyle = "rgba(15,23,42,0.18)";
-        ctx.fillRect(24, 185, 36, 135);
-        ctx.fillRect(260, 185, 36, 135);
-        ctx.beginPath(); ctx.moveTo(20, 185); ctx.lineTo(42, 156); ctx.lineTo(64, 185); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(256, 185); ctx.lineTo(278, 156); ctx.lineTo(300, 185); ctx.fill();
-      } else if (answers.q7 === "a tree house") {
-        ctx.fillStyle = "rgba(22,163,74,0.28)";
-        [[38, 72, 34], [282, 72, 34]].forEach(([cx, cy, cr]) => {
+        ctx.fillStyle = "#22c55e";
+        [[64, 34, 20], [96, 36, 20]].forEach(([cx, cy, cr]) => {
           ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
         });
+
+        // Rope Ladder
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(104, 82); ctx.lineTo(104, 128);
+        ctx.moveTo(116, 82); ctx.lineTo(116, 128);
+        for (let ry = 90; ry <= 122; ry += 8) {
+          ctx.moveTo(104, ry); ctx.lineTo(116, ry);
+        }
+        ctx.stroke();
+
+        // Wooden Tree House Cabin
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.5;
+        ctx.fillStyle = "#d97706";
+        ctx.fillRect(48, 52, 64, 34);
+        ctx.strokeRect(48, 52, 64, 34);
+
+        // Cabin Pitched Roof
+        ctx.fillStyle = "#b91c1c";
+        ctx.beginPath();
+        ctx.moveTo(42, 52); ctx.lineTo(80, 30); ctx.lineTo(118, 52);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cozy Glowing Window
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(62, 60, 14, 14);
+        ctx.strokeRect(62, 60, 14, 14);
+      } else if (homeType === "a house in the sky") {
+        // Floating House in the Sky on Fluffy Clouds + Sun
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#0f172a";
+
+        // Warm Sun in top-right
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.arc(130, 26, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Sky House Body
+        ctx.fillStyle = "#fef3c7";
+        ctx.fillRect(48, 54, 64, 42);
+        ctx.strokeRect(48, 54, 64, 42);
+
+        // Sky Blue Roof
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(40, 54); ctx.lineTo(80, 26); ctx.lineTo(120, 54);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Door & Windows
+        ctx.fillStyle = "#f97316";
+        ctx.fillRect(73, 72, 14, 24); ctx.strokeRect(73, 72, 14, 24);
+        ctx.fillStyle = "#7dd3fc";
+        ctx.fillRect(54, 64, 13, 13); ctx.strokeRect(54, 64, 13, 13);
+        ctx.fillRect(93, 64, 13, 13); ctx.strokeRect(93, 64, 13, 13);
+
+        // Fluffy White Cloud Base under the House
+        ctx.fillStyle = "#ffffff";
+        [[42, 102, 20], [64, 98, 24], [88, 98, 24], [112, 102, 20], [54, 110, 18], [100, 110, 18]].forEach(([cx, cy, cr]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (homeType === "a secret base") {
+        // High-Tech Secret Base Dome, Radar Dish, Cyber Strip & Blast Door
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#0f172a";
+
+        // Antenna & Radar Dish on top
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(80, 44); ctx.lineTo(80, 18); ctx.stroke();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(80, 18, 12, 0.15 * Math.PI, 0.85 * Math.PI); ctx.fill(); ctx.stroke();
+
+        // Armored Dome Bunker
+        ctx.fillStyle = "#334155";
+        ctx.beginPath();
+        ctx.arc(80, 126, 62, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Neon Cyan Tech Strip
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(34, 86, 92, 8);
+
+        // Armored Blast Door
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.roundRect(58, 96, 44, 30, 6);
+        ctx.fill();
+        ctx.strokeStyle = "#facc15";
+        ctx.strokeRect(58, 96, 44, 30);
+
+        // Center Split & Keypad
+        ctx.beginPath(); ctx.moveTo(80, 96); ctx.lineTo(80, 126); ctx.stroke();
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(108, 102, 10, 14);
       }
+
       ctx.restore();
+    }
+
+      // 2. Exact Superhero Home Illustration based on Q7 (Castle, Tree House, House in the Sky, or Secret Base)
+      if (answers.q7) {
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        drawSuperheroHomeIllustration(ctx, answers.q7, 12, 12, 104, 90);
+        ctx.restore();
+      }
 
       // 3. Flowing Cape ONLY when "a cape" is selected in Q4
       if (wearCape) {
@@ -1571,6 +1741,23 @@
       }
     };
 
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const words = String(text).split(" ");
+      const lines = [];
+      let current = "";
+      for (const word of words) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          current = test;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
     function renderIDCardToCanvas(canvas, sub, onReady = null) {
       const ctx = canvas.getContext("2d");
       const theme = COLOR_MAP[sub.answers.q5] || COLOR_MAP.blue;
@@ -1592,47 +1779,58 @@
       ctx.fillStyle = "#131b2e";
       ctx.fillRect(18, 124, 864, 418);
 
-      // Full-Body Whole Outfit Showcase in the Background (right side backdrop)
+      // RIGHT SIDE: Dedicated Full-Body Hero Showcase Panel (x=662..872, y=144..526)
       ctx.save();
+      ctx.fillStyle = "#0b1120";
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.rect(18, 124, 864, 418);
-      ctx.clip();
+      ctx.roundRect(662, 144, 210, 382, 18);
+      ctx.fill();
+      ctx.stroke();
 
-      // Subtle glowing halo behind full-body outfit
-      const halo = ctx.createRadialGradient(775, 330, 15, 775, 330, 185);
-      halo.addColorStop(0, theme.primary + "55");
-      halo.addColorStop(1, "rgba(19, 27, 46, 0)");
+      // Subtle glowing radial backdrop inside full-body box
+      const halo = ctx.createRadialGradient(767, 325, 12, 767, 325, 140);
+      halo.addColorStop(0, theme.primary + "66");
+      halo.addColorStop(1, "rgba(11, 17, 32, 0)");
       ctx.fillStyle = halo;
-      ctx.fillRect(620, 130, 260, 405);
+      ctx.beginPath();
+      ctx.roundRect(664, 146, 206, 378, 16);
+      ctx.fill();
+
+      // Draw exact Superhero Home illustration at top-left of full-body box
+      if (sub.answers.q7) {
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        drawSuperheroHomeIllustration(ctx, sub.answers.q7, 672, 152, 82, 70);
+        ctx.restore();
+      }
 
       // Draw Full-Body Hero Outfit from head to boots!
-      ctx.globalAlpha = 0.88;
-      drawFullBodyHero(ctx, 775, 148, 1.02, sub.answers, sub.gender);
-      ctx.globalAlpha = 1.0;
+      drawFullBodyHero(ctx, 767, 166, 0.96, sub.answers, sub.gender);
 
       // Label under full-body outfit
-      ctx.fillStyle = "rgba(11, 17, 32, 0.82)";
+      ctx.fillStyle = theme.primary;
       ctx.beginPath();
-      ctx.roundRect(685, 498, 180, 28, 8);
+      ctx.roundRect(682, 492, 170, 26, 8);
       ctx.fill();
-      ctx.fillStyle = "#fde047";
-      ctx.font = "bold 13px Plus Jakarta Sans, sans-serif";
+      ctx.fillStyle = theme.text;
+      ctx.font = "800 12px Plus Jakarta Sans, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("FULL HERO OUTFIT", 775, 517);
+      ctx.fillText("FULL HERO OUTFIT", 767, 509);
       ctx.textAlign = "left";
       ctx.restore();
 
-      // Superhero Title & Cadet Info
+      // CENTER: Superhero Title & Cadet Info (wrapped cleanly within x=306..648)
       ctx.fillStyle = "#facc15";
-      ctx.font = "900 42px Bangers, sans-serif";
-      ctx.fillText(sub.answers.q1.toUpperCase(), 312, 182);
+      ctx.font = "900 40px Bangers, sans-serif";
+      ctx.fillText(sub.answers.q1.toUpperCase(), 306, 180);
 
-      ctx.font = "bold 19px Plus Jakarta Sans, sans-serif";
+      ctx.font = "bold 18px Plus Jakarta Sans, sans-serif";
       ctx.fillStyle = "#94a3b8";
-      ctx.fillText(`Cadet: ${sub.englishName} ${sub.chineseName}`, 312, 214);
+      ctx.fillText(`Cadet: ${sub.englishName} ${sub.chineseName}`, 306, 210);
 
-      // Hero Details
-      const lines = [
+      const rawItems = [
         `⚡ Power: Can ${sub.answers.q2}`,
         `🚫 Weakness: Can't ${sub.answers.q3}`,
         `🦸 Suit: ${sub.answers.q5.toUpperCase()} (${sub.answers.q6})`,
@@ -1640,11 +1838,19 @@
         `🏰 Base: ${sub.answers.q7} • ${sub.answers.q8}`,
         `🌍 Mission: ${sub.answers.q9} & ${sub.answers.q10}`
       ];
-      ctx.font = "bold 17px Plus Jakarta Sans, sans-serif";
+      ctx.font = "bold 16px Plus Jakarta Sans, sans-serif";
       ctx.fillStyle = "#f8fafc";
-      lines.forEach((line, i) => ctx.fillText(line, 312, 258 + i * 38));
+      let curY = 248;
+      rawItems.forEach((item) => {
+        const wrapped = wrapCanvasText(ctx, item, 342);
+        wrapped.forEach((wLine, idx) => {
+          ctx.fillText(wLine, idx === 0 ? 306 : 326, curY);
+          curY += 24;
+        });
+        curY += 10;
+      });
 
-      // Outfit Gear Check-Badges under the ID Photo
+      // Outfit Gear Check-Badges under the Half-Body ID Photo (Left side)
       const gearItems = [
         { key: "a cape", label: "CAPE" },
         { key: "a mask", label: "MASK" },
@@ -1666,7 +1872,7 @@
       });
       ctx.textAlign = "left";
 
-      // Main Half-Body ID Photo Frame (Left side, just like an official ID)
+      // LEFT SIDE: Main Half-Body ID Photo Frame (just like an official ID)
       const img = new Image();
       img.onload = () => {
         ctx.fillStyle = "#0b1120";
@@ -1695,6 +1901,21 @@
       document.getElementById("resHeroTitle").textContent = sub.answers.q1.toUpperCase();
       document.getElementById("resHeroBio").textContent = `${sub.englishName} (${sub.chineseName}) is ${sub.answers.q1}, wearing a ${sub.answers.q5} costume with ${outfitText} and ${sub.answers.q6}.`;
       renderIDCardToCanvas(document.getElementById("idCardCanvas"), sub);
+      const fbCanvas = document.getElementById("studentFullBodyCanvas");
+      if (fbCanvas) {
+        const fctx = fbCanvas.getContext("2d");
+        const theme = COLOR_MAP[sub.answers.q5] || COLOR_MAP.blue;
+        fctx.clearRect(0, 0, fbCanvas.width, fbCanvas.height);
+        const grad = fctx.createLinearGradient(0, 0, 0, fbCanvas.height);
+        grad.addColorStop(0, theme.accent + "44");
+        grad.addColorStop(1, "#0b1120");
+        fctx.fillStyle = grad;
+        fctx.fillRect(0, 0, fbCanvas.width, fbCanvas.height);
+        if (sub.answers.q7) {
+          drawSuperheroHomeIllustration(fctx, sub.answers.q7, 10, 8, 86, 74);
+        }
+        drawFullBodyHero(fctx, 110, 26, 0.9, sub.answers, sub.gender);
+      }
 
       document.getElementById("speakingSentencesList").innerHTML = QUESTIONS.map(q => `
         <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-3.5">
